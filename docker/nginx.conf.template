@@ -3,7 +3,7 @@ server {
     root /usr/share/nginx/html;
 
     location /trpc/ {
-        proxy_pass http://api:${API_PORT}/;
+        proxy_pass ${API_URL}/;
     }
 
     location / {

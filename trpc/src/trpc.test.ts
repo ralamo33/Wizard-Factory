@@ -32,6 +32,10 @@ test("a permission procedure refuses a viewer without the permission", async () 
   assert.equal(await gated({ viewer: manager }).manage(), "user_manager");
 });
 
+test("health answers an anonymous caller", async () => {
+  assert.equal(await createCallerFactory(appRouter)({ viewer: undefined }).health(), "ok");
+});
+
 test("user procedures need a signed-in viewer", async () => {
   const caller = createCallerFactory(appRouter)({ viewer: undefined });
 
