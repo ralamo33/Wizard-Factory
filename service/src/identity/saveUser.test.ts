@@ -5,9 +5,7 @@ import { Result } from "@praha/byethrow";
 import type { Viewer } from "@wizard/domain";
 import { closeDb, withRollback } from "@wizard/store/dbTestOnly";
 
-import { findUser } from "./findUser.ts";
-import { listUsers } from "./listUsers.ts";
-import { saveUser } from "./saveUser.ts";
+import { findUser, listUsers, saveUser } from "./userApplicationService.ts";
 
 const kaladin: Viewer = { userId: "user_service_kaladin", permissions: [] };
 const shallan: Viewer = { userId: "user_service_shallan", permissions: [] };

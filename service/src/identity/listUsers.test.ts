@@ -5,8 +5,7 @@ import { Result } from "@praha/byethrow";
 import type { Viewer } from "@wizard/domain";
 import { closeDb, withRollback } from "@wizard/store/dbTestOnly";
 
-import { listUsers } from "./listUsers.ts";
-import { saveUser } from "./saveUser.ts";
+import { listUsers, saveUser } from "./userApplicationService.ts";
 
 const viewer: Viewer = { userId: "user_service_reader", permissions: [] };
 
