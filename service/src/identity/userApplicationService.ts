@@ -1,7 +1,7 @@
+import { type ListUsersPage, type ListUsersQuery, type StoredUser, type User, userSchema, type Viewer } from "@app/domain";
+import { users } from "@app/store/identity";
+import { type DatabaseError, transactionSealed } from "@app/store/shared";
 import { Result } from "@praha/byethrow";
-import { type ListUsersPage, type ListUsersQuery, type StoredUser, type User, userSchema, type Viewer } from "@wizard/domain";
-import { users } from "@wizard/store/identity";
-import { type DatabaseError, transactionSealed } from "@wizard/store/shared";
 
 export const createUser = Result.parse(userSchema);
 

@@ -1,4 +1,4 @@
-import type { User } from "@wizard/domain";
+import type { User } from "@app/domain";
 import type { JSX } from "react";
 
 export type Accent = Readonly<{ name: string }>;

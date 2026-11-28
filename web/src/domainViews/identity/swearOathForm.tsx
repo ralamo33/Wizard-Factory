@@ -1,5 +1,5 @@
+import { type User, userSchema } from "@app/domain";
 import { useForm } from "@tanstack/react-form";
-import { type User, userSchema } from "@wizard/domain";
 import { type JSX, useId } from "react";
 
 import { PillSubmitButton } from "../../genericComponents/pill.tsx";

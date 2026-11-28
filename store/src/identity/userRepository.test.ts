@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 
+import type { Viewer } from "@app/domain";
 import { Result } from "@praha/byethrow";
-import type { Viewer } from "@wizard/domain";
 import { eq, sql } from "drizzle-orm";
 
 import { asSystem, drizzleOf, transactionSealed } from "../shared/db.ts";

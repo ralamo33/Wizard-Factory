@@ -24,7 +24,7 @@ graph LR
   store --> domain
 ```
 
-Dependencies flow one way: `web → trpc → service → store`, and any package may import `domain`. Enforced by dependency-cruiser and the `wizard/*` ESLint rules in `exportRules.ts`.
+Dependencies flow one way: `web → trpc → service → store`, and any package may import `domain`. Enforced by dependency-cruiser and the `arch/*` ESLint rules in `exportRules.ts`.
 
 ## Getting started
 
@@ -32,8 +32,8 @@ Requires Node 22 and pnpm 10.
 
 ```sh
 pnpm install
-pnpm --filter @wizard/trpc start   # API on :3000 (API_PORT)
-pnpm --filter @wizard/web start    # Web on :8080 (WEB_PORT), proxies /trpc to the API unless VITE_API_URL is set
+pnpm --filter @app/trpc start   # API on :3000 (API_PORT)
+pnpm --filter @app/web start    # Web on :8080 (WEB_PORT), proxies /trpc to the API unless VITE_API_URL is set
 ```
 
 ## Run with Docker
@@ -46,7 +46,7 @@ docker compose --env-file .env-docker up --build
 
 Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`, then `db:migrate` and `db:setup` in `auth`). Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables.
 
-For e2e, `pnpm --filter @wizard/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.
+For e2e, `pnpm --filter @app/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.
 
 ## Checks
 

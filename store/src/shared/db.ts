@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import type { Viewer } from "@app/domain";
 import { Result } from "@praha/byethrow";
-import type { Viewer } from "@wizard/domain";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";

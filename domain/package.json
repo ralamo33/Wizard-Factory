@@ -1,5 +1,5 @@
 {
-  "name": "@wizard/domain",
+  "name": "@app/domain",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

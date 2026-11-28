@@ -1,4 +1,4 @@
-import type { Order } from "@wizard/domain";
+import type { Order } from "@app/domain";
 import { sql } from "drizzle-orm";
 import { index, integer, pgPolicy, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 

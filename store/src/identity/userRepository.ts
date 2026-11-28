@@ -1,5 +1,5 @@
+import type { ListUsersPage, ListUsersQuery, StoredUser, User, UserFilters, UserSort } from "@app/domain";
 import { Result } from "@praha/byethrow";
-import type { ListUsersPage, ListUsersQuery, StoredUser, User, UserFilters, UserSort } from "@wizard/domain";
 import { eq } from "drizzle-orm";
 
 import { type DatabaseError, databaseError, drizzleOf, type Tx } from "../shared/db.ts";

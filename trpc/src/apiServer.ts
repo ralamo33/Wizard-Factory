@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 
+import { authHandler } from "@app/auth";
 import { createHTTPServer } from "@trpc/server/adapters/standalone";
-import { authHandler } from "@wizard/auth";
 import cors from "cors";
 
 import { appRouter } from "./appRouter.ts";

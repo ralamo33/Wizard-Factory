@@ -1,5 +1,5 @@
 {
-  "name": "@wizard/trpc",
+  "name": "@app/trpc",
   "private": true,
   "type": "module",
   "exports": "./src/appRouter.ts",
@@ -7,10 +7,10 @@
     "start": "node --experimental-strip-types --env-file-if-exists=../.env src/server.ts"
   },
   "dependencies": {
+    "@app/auth": "workspace:*",
+    "@app/domain": "workspace:*",
+    "@app/service": "workspace:*",
     "@trpc/server": "catalog:",
-    "@wizard/auth": "workspace:*",
-    "@wizard/domain": "workspace:*",
-    "@wizard/service": "workspace:*",
     "cors": "2.8.5",
     "zod": "catalog:"
   },

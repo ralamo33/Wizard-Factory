@@ -1,4 +1,4 @@
-import { type ListUsersQuery, orderSchema, type StoredUser, type UserFilters, type UserSort } from "@wizard/domain";
+import { type ListUsersQuery, orderSchema, type StoredUser, type UserFilters, type UserSort } from "@app/domain";
 import type { JSX } from "react";
 
 import { DataTable } from "../../genericComponents/dataTable.tsx";

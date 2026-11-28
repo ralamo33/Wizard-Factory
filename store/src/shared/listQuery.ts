@@ -1,4 +1,4 @@
-import type { SortDirection } from "@wizard/domain";
+import type { SortDirection } from "@app/domain";
 import { and, asc, desc, gte, ilike, inArray, lt, lte, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 

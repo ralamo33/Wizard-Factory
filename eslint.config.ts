@@ -64,8 +64,8 @@ const storeReexportMessage = "service must wrap store functions in its own funct
 
 const serviceSyntax = [
   ...restrictedSyntax,
-  { selector: "ExportNamedDeclaration[source.value=/^@wizard.store/]", message: storeReexportMessage },
-  { selector: "ExportAllDeclaration[source.value=/^@wizard.store/]", message: storeReexportMessage },
+  { selector: "ExportNamedDeclaration[source.value=/^@app.store/]", message: storeReexportMessage },
+  { selector: "ExportAllDeclaration[source.value=/^@app.store/]", message: storeReexportMessage },
 ];
 
 const contextIndexSyntax = [
@@ -79,7 +79,7 @@ const contextIndexSyntax = [
 
 const stateLibraries = ["zustand", "jotai", "redux", "react-redux", "@reduxjs/toolkit"];
 const stateLibraryMessage = "State lives in react-query or React; no external stores.";
-const zodMessage = "web validates through @wizard/domain schemas and never imports zod.";
+const zodMessage = "web validates through @app/domain schemas and never imports zod.";
 const animationLibraries = ["framer-motion", "gsap", "@gsap/react", "react-spring", "react-transition-group", "@formkit/auto-animate"];
 const animationLibraryMessage = "Motion (motion/react) is the only animation library.";
 
@@ -166,7 +166,7 @@ export default defineConfig(
       "simple-import-sort": simpleImportSort,
       "import-x": importX,
       // typescript-eslint's RuleModule type doesn't match ESLint's Plugin type; runtime is compatible.
-      wizard: exportRules as unknown as ESLint.Plugin,
+      arch: exportRules as unknown as ESLint.Plugin,
     },
     settings: {
       "import-x/extensions": [".ts", ".tsx", ".js"],
@@ -235,19 +235,19 @@ export default defineConfig(
   {
     files: ["domain/src/**/*.ts"],
     rules: {
-      "wizard/schema-exports": "error",
+      "arch/schema-exports": "error",
     },
   },
   {
     files: ["domain/src/shared/**/*.ts"],
     rules: {
-      "wizard/schema-exports": ["error", { allowSchemaFactories: true }],
+      "arch/schema-exports": ["error", { allowSchemaFactories: true }],
     },
   },
   {
     files: ["service/src/**/*.ts"],
     rules: {
-      "wizard/function-exports": "error",
+      "arch/function-exports": "error",
       "no-restricted-syntax": ["error", ...serviceSyntax],
     },
   },
@@ -260,7 +260,7 @@ export default defineConfig(
   {
     files: ["trpc/src/**/*.ts"],
     rules: {
-      "wizard/function-exports": ["error", { allow: ["appRouter", "publicProcedure", "protectedProcedure", "permissionProcedure"] }],
+      "arch/function-exports": ["error", { allow: ["appRouter", "publicProcedure", "protectedProcedure", "permissionProcedure"] }],
     },
   },
   {
@@ -307,14 +307,14 @@ export default defineConfig(
     files: ["web/src/**/*.{ts,tsx}"],
     ignores: ["web/src/**/*Chart.tsx"],
     rules: {
-      "wizard/semantic-colors": "error",
+      "arch/semantic-colors": "error",
     },
   },
   {
     files: ["web/src/**/*.{ts,tsx}"],
     ignores: ["web/src/genericComponents/motionTokens.ts"],
     rules: {
-      "wizard/motion-tokens": "error",
+      "arch/motion-tokens": "error",
     },
   },
   {

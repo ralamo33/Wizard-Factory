@@ -1,5 +1,5 @@
 {
-  "name": "@wizard/store",
+  "name": "@app/store",
   "private": true,
   "type": "module",
   "exports": {
@@ -14,8 +14,8 @@
     "db:setup": "node --experimental-strip-types --env-file=../.env src/shared/setupDb.ts"
   },
   "dependencies": {
+    "@app/domain": "workspace:*",
     "@praha/byethrow": "0.13.0",
-    "@wizard/domain": "workspace:*",
     "drizzle-orm": "1.0.0-rc.5",
     "postgres": "4.1.1"
   },
