@@ -1,0 +1,5 @@
+1. add in eslint-config to make domain folder TDD style: https://chatgpt.com/c/6b079ca3-e32c-83ea-886d-59d35015de0d
+2. replace Supabase & Fly.io with Railway and get to the point where we have a general build script that builds the Railway thing.
+3. set up clerk this same way
+4. mobile app framework
+5. set up a cli to create the basis for a new project quickly
