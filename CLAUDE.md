@@ -6,7 +6,8 @@ This is a monorepo with strict linting and module boundaries.
 
 - **`domain`** holds the rules as zod schemas, with types derived from them via `z.infer`. No functions, no `Result`, no hand-written interfaces. Enforced by `wizard/schema-exports`.
 - **`service`** holds the functions that act on domain data and all buisness logic.
-- **`store`** accesses Postgres through Drizzle, only called by `service` directly. Drizzle and postgres live only here.
+- **`store`** accesses Postgres through Drizzle, only called by `service` directly. Drizzle and postgres live only here and in `auth`.
+- **`auth`** is the Better Auth server: its tables in the `auth` Postgres schema, their migrations, and a narrow API (`authHandler`, `viewerFromHeaders`). It never imports `store`.
 - **`trpc`** is the API: `appRouter` wires procedures to `service` functions. this way presentation layer can communicate with the service without importing service directly
 - **`web`** consumes `trpc`, a presentation layer
 
@@ -17,21 +18,27 @@ Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`,
 
 ## Module boundaries
 
-`web → trpc → service → store`; every package may import `domain`
+`web → trpc → service → store` and `trpc → auth`; every package may import `domain`. `web` may only `import type` from `auth`.
 
 ## Auth
 
-- Authentication is Clerk. `@clerk/*` is imported only in `web` (`@clerk/react`) and `trpc` (`@clerk/backend`). Enforced by dependency-cruiser.
-- `drizzle-orm` and `postgres` are imported only in `store`. Enforced by dependency-cruiser.
+- Authentication is Better Auth with email and password, in a session cookie set by the API host. `better-auth` (server) is imported only in `auth`; `better-auth/react` and `better-auth/client` only in `web`. Enforced by dependency-cruiser.
+- `trpc/src/apiServer.ts` routes `/api/auth/*` to `authHandler` before tRPC; `trpc/src/context.ts` turns the cookie into `ctx.viewer` with `viewerFromHeaders`.
+- `drizzle-orm` and `postgres` are imported only in `store` and `auth`. Enforced by dependency-cruiser.
+- `auth` owns the `auth` schema (`user`, `session`, `account`, `verification`, no RLS) with its own drizzle-kit config and migrations; `store` owns `public`. Better Auth connects as `auth_user`, which the `auth` migrations grant rights on the `auth` tables only. App tables never reference `auth.user` with a foreign key.
 - API-level authorization lives in `trpc` procedure types. Row-level authorization lives in RLS policies in `store`. `service` never re-checks ownership by hand, and never filters by userId to fake RLS.
-- Ownership standard: an owned table has `user_id text not null`, holding the Clerk user id, with policies on `auth.jwt()->>'sub'`.
-- The caller's identity only ever comes from the verified token (`ctx.viewer`), never from request input.
+- Ownership standard: an owned table has `user_id text not null`, holding the Better Auth user id, with policies on `auth.jwt()->>'sub'`.
+- The caller's identity only ever comes from the verified session (`ctx.viewer`), never from request input.
 
 ## Bounded contexts
 
 `domain`, `store` and `service` are sliced by bounded context, with the same folder name in each `src` (today: `identity`). This is how the project grows: a new business capability gets a new context folder in each of those packages, never a new layer. `web` has its own layout; see `web/CLAUDE.md`.
 Name contexts after business capabilities (`identity`, `billing`, `catalog`), not technical terms.
 `shared/` (in `domain`, `store` and `service`) is the one place allowed to hold cross-context code. Files inside are named for their role (`listQuery.ts`); everything business-specific stays in its context.
+
+## Unused code
+
+- When knip (or anything else) flags an export or code as unused, delete it by default. Add a knip ignore only when the user explicitly asks to keep it.
 
 ## List APIs
 

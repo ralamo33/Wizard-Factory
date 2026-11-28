@@ -5,12 +5,13 @@ import { defineConfig } from "vite";
 
 const port = Number(process.env["WEB_PORT"] ?? "8080");
 const apiPort = process.env["API_PORT"] ?? "3000";
+const apiOrigin = `http://localhost:${apiPort}`;
 
 export default defineConfig({
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
   envDir: "..",
-  // The root .env also holds server secrets (CLERK_SECRET_KEY, CLERK_JWT_KEY, DATABASE_URL), so never widen this to "CLERK_".
-  envPrefix: ["VITE_", "CLERK_PUBLISHABLE_"],
+  // The root .env also holds server secrets (BETTER_AUTH_SECRET, DATABASE_URL), so only VITE_ variables reach the browser.
+  envPrefix: ["VITE_"],
   build: {
     chunkSizeWarningLimit: 5000,
   },
@@ -23,9 +24,10 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/trpc": {
-        target: `http://localhost:${apiPort}`,
+        target: apiOrigin,
         rewrite: (path) => path.replace(/^\/trpc/, ""),
       },
+      "/api/auth": { target: apiOrigin },
     },
   },
 });

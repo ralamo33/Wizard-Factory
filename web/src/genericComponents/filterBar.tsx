@@ -1,14 +1,12 @@
 import { type JSX, useEffect, useId, useState } from "react";
 
 import { CheckboxGroup } from "./checkboxGroup.tsx";
-import { SelectField } from "./selectField.tsx";
 import { TextField } from "./textField.tsx";
 
 type FilterOption = Readonly<{ value: string; label: string }>;
 
 type FilterField =
   | Readonly<{ kind: "contains"; label: string }>
-  | Readonly<{ kind: "equals"; label: string; anyLabel: string; options: readonly FilterOption[] }>
   | Readonly<{ kind: "range"; label: string; minLabel: string; maxLabel: string }>
   | Readonly<{ kind: "dateRange"; label: string; fromLabel: string; toLabel: string }>
   | Readonly<{ kind: "oneOf"; label: string; options: readonly FilterOption[] }>;
@@ -66,12 +64,6 @@ const describeFilter = (field: FilterField, value: unknown): string | undefined 
       const text = textOf(value);
 
       return text === undefined ? undefined : `${field.label} contains ${text}`;
-    }
-
-    case "equals": {
-      const text = textOf(value);
-
-      return text === undefined ? undefined : `${field.label} is ${field.options.find((option) => option.value === text)?.label ?? text}`;
     }
 
     case "oneOf": {
@@ -205,43 +197,12 @@ const BoundsFilter = ({ name, kind, value, lowLabel, highLabel, lowKey, highKey,
   );
 };
 
-const EqualsFilter = ({
-  name,
-  value,
-  onChange,
-  label,
-  anyLabel,
-  options,
-}: FieldProps<string | undefined> & Readonly<{ label: string; anyLabel: string; options: readonly FilterOption[] }>): JSX.Element => {
-  const id = useId();
-
-  return (
-    <SelectField
-      id={id}
-      name={name}
-      label={label}
-      emptyLabel={anyLabel}
-      options={options}
-      value={value ?? ""}
-      onChange={(next) => {
-        onChange(blankToUndefined(next));
-      }}
-    />
-  );
-};
-
 type FilterControlProps = Readonly<{ name: string; field: FilterField; value: unknown; onChange: (value: unknown) => void }>;
 
 const FilterControl = ({ name, field, value, onChange }: FilterControlProps): JSX.Element => {
   switch (field.kind) {
     case "contains": {
       return <ContainsFilter name={name} label={field.label} value={textOf(value)} onChange={onChange} />;
-    }
-
-    case "equals": {
-      return (
-        <EqualsFilter name={name} label={field.label} anyLabel={field.anyLabel} options={field.options} value={textOf(value)} onChange={onChange} />
-      );
     }
 
     case "range": {

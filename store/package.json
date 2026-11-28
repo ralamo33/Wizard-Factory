@@ -4,8 +4,7 @@
   "type": "module",
   "exports": {
     "./identity": "./src/identity/index.ts",
-    "./shared": "./src/shared/index.ts",
-    "./dbTestOnly": "./src/shared/dbTestOnly.ts"
+    "./shared": "./src/shared/index.ts"
   },
   "scripts": {
     "test": "node --experimental-strip-types --env-file-if-exists=../.env --test \"src/**/*.test.ts\"",

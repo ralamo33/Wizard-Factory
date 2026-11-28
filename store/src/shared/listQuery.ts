@@ -1,5 +1,5 @@
 import type { SortDirection } from "@wizard/domain";
-import { and, asc, desc, eq, gte, ilike, inArray, lt, lte, type SQL } from "drizzle-orm";
+import { and, asc, desc, gte, ilike, inArray, lt, lte, type SQL } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 
 export type ListQuery<Sort extends string, Filters> = Readonly<{
@@ -34,11 +34,6 @@ export const contains =
   (column: PgColumn): Condition<string> =>
   (needle) =>
     ilike(column, `%${escapeLike(needle)}%`);
-
-export const equals =
-  <Value>(column: PgColumn): Condition<Value> =>
-  (value) =>
-    eq(column, value);
 
 export const inRange =
   (column: PgColumn): Condition<Range> =>

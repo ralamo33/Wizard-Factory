@@ -34,7 +34,7 @@ export default defineConfig({
     {
       command: "pnpm --filter @wizard/trpc start",
       url: `${apiOrigin}/listUsers`,
-      env: { ...ports, WEB_ORIGIN: webOrigin },
+      env: { ...ports, WEB_ORIGIN: webOrigin, BETTER_AUTH_URL: apiOrigin },
       reuseExistingServer: !isCi,
     },
     {

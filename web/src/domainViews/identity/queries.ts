@@ -1,7 +1,62 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { ListUsersPage, ListUsersQuery, StoredUser, User } from "@wizard/domain";
+import type { Credentials, ListUsersPage, ListUsersQuery, StoredUser, User } from "@wizard/domain";
 
+import { authClient, isSignedInQuery } from "../../api/auth.ts";
 import { trpc } from "../../api/trpc.ts";
+
+type AuthSession = Readonly<{ isPending: boolean; email: string | undefined }>;
+
+type AuthOutcome = Readonly<{ error: string | undefined }>;
+
+const outcomeOf = ({ error }: Readonly<{ error: Readonly<{ message?: string | undefined }> | null }>): AuthOutcome => ({
+  error: error === null ? undefined : (error.message ?? "Something went wrong. Try again."),
+});
+
+export const useAuthSession = (): AuthSession => {
+  const { data, isPending } = authClient.useSession();
+
+  return { isPending, email: data?.user.email };
+};
+
+type Authenticate = (credentials: Credentials) => Promise<AuthOutcome>;
+
+export const useSignIn = (): Authenticate => {
+  const queryClient = useQueryClient();
+
+  return async (credentials) => {
+    const outcome = outcomeOf(await authClient.signIn.email(credentials));
+
+    queryClient.removeQueries({ queryKey: isSignedInQuery.queryKey });
+
+    return outcome;
+  };
+};
+
+export const useSignUp = (): Authenticate => {
+  const queryClient = useQueryClient();
+
+  return async (credentials) => {
+    // signUp.email demands a name, which the server derives from the email, so call the endpoint directly.
+    const outcome = outcomeOf(await authClient.$fetch("/sign-up/email", { method: "POST", body: credentials }));
+
+    queryClient.removeQueries({ queryKey: isSignedInQuery.queryKey });
+
+    if (outcome.error === undefined) {
+      authClient.$store.notify("$sessionSignal");
+    }
+
+    return outcome;
+  };
+};
+
+export const useSignOut = (): (() => Promise<void>) => {
+  const queryClient = useQueryClient();
+
+  return async () => {
+    await authClient.signOut();
+    queryClient.clear();
+  };
+};
 
 type SwearOath = (user: User, onSworn: () => void) => void;
 

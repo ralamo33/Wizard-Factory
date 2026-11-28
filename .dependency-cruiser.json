@@ -3,6 +3,7 @@
     { "from": {}, "to": { "path": "node_modules" } },
     { "from": {}, "to": { "dependencyTypes": ["core"] } },
     { "from": { "path": "^domain/src/" }, "to": { "path": "^domain/src/" } },
+    { "from": { "path": "^auth/src/" }, "to": { "path": "^(auth/src/|domain/src/)" } },
     {
       "from": { "path": "^store/src/([^/]+)/" },
       "to": { "path": "^(store/src/$1/|store/src/shared/|domain/src/)" }
@@ -10,11 +11,11 @@
     {
       "from": { "path": "^service/src/([^/]+)/" },
       "to": {
-        "path": "^(service/src/$1/|service/src/[^/]+/index\\.ts$|store/src/$1/index\\.ts$|store/src/shared/(index|dbTestOnly)\\.ts$|domain/src/)"
+        "path": "^(service/src/$1/|service/src/[^/]+/index\\.ts$|store/src/$1/index\\.ts$|store/src/shared/index\\.ts$|domain/src/)"
       }
     },
     { "from": { "path": "^service/src/index\\.ts$" }, "to": { "path": "^service/src/[^/]+/index\\.ts$" } },
-    { "from": { "path": "^trpc/src/" }, "to": { "path": "^(trpc/src/|service/src/index\\.ts$|domain/src/)" } },
+    { "from": { "path": "^trpc/src/" }, "to": { "path": "^(trpc/src/|service/src/index\\.ts$|auth/src/index\\.ts$|domain/src/)" } },
     { "from": { "path": "^web/src/api/" }, "to": { "path": "^(web/src/api/|trpc/src/)" } },
     {
       "from": { "path": "^web/src/contextsGlobal/" },
@@ -62,17 +63,38 @@
       "to": { "path": "node_modules/zod/" }
     },
     {
-      "name": "clerk-only-in-web-and-trpc",
-      "comment": "Clerk stays at the edges; service and domain see only the domain Viewer.",
+      "name": "no-clerk",
+      "comment": "Authentication is Better Auth; Clerk is gone.",
       "severity": "error",
-      "from": { "pathNot": "^(web|trpc)/" },
+      "from": {},
       "to": { "path": "node_modules/@clerk/" }
     },
     {
-      "name": "db-libs-only-in-store",
-      "comment": "Drizzle and postgres are reached only through store.",
+      "name": "better-auth-server-only-in-auth",
+      "comment": "The Better Auth server lives in auth; trpc reaches it only through @wizard/auth.",
       "severity": "error",
-      "from": { "pathNot": "^store/" },
+      "from": { "pathNot": "^auth/" },
+      "to": { "path": "node_modules/(better-auth|@better-auth/[^/]+)/", "pathNot": "node_modules/better-auth/dist/client/" }
+    },
+    {
+      "name": "better-auth-client-only-in-web",
+      "comment": "better-auth/react and better-auth/client are the browser side of auth.",
+      "severity": "error",
+      "from": { "pathNot": "^web/" },
+      "to": { "path": "node_modules/better-auth/dist/client/" }
+    },
+    {
+      "name": "web-auth-types-only",
+      "comment": "web may only import types from @wizard/auth, never its server code.",
+      "severity": "error",
+      "from": { "path": "^web/" },
+      "to": { "path": "^auth/", "dependencyTypesNot": ["type-only"] }
+    },
+    {
+      "name": "db-libs-only-in-store-and-auth",
+      "comment": "Drizzle and postgres are reached only through store, and by auth for its own tables.",
+      "severity": "error",
+      "from": { "pathNot": "^(store|auth)/" },
       "to": { "path": "node_modules/(drizzle-orm|postgres)/" }
     },
     {

@@ -9,6 +9,7 @@ A pnpm monorepo: a React app talking to a tRPC API, with layer boundaries enforc
 | `domain`  | Zod schemas and their inferred types                        |
 | `service` | Functions that validate and act on domain data              |
 | `store`   | In-memory state behind functions                            |
+| `auth`    | Better Auth server, its `auth` schema tables and migrations |
 | `trpc`    | API router (`appRouter`) and standalone HTTP server         |
 | `web`     | Vite + React 19 + TanStack Router/Query + Tailwind frontend |
 | `tools`   | Repo maintenance scripts (tsconfig checks)                  |
@@ -16,7 +17,9 @@ A pnpm monorepo: a React app talking to a tRPC API, with layer boundaries enforc
 ```mermaid
 graph LR
   web --> trpc --> service --> store
+  trpc --> auth
   web --> domain
+  auth --> domain
   service --> domain
   store --> domain
 ```
@@ -41,7 +44,9 @@ Copy `.env-docker.example` to `.env-docker` and fill in the values, then:
 docker compose --env-file .env-docker up --build
 ```
 
-Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Clerk. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`).
+Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`, then `db:migrate` and `db:setup` in `auth`). Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables.
+
+For e2e, `pnpm --filter @wizard/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.
 
 ## Checks
 

@@ -9,7 +9,7 @@
     "lint": "eslint --cache .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "depcruise --config .dependency-cruiser.json domain/src store/src service/src trpc/src web/src",
+    "depcruise": "depcruise --config .dependency-cruiser.json auth/src domain/src store/src service/src trpc/src web/src",
     "depcruise:affected": "pnpm depcruise --affected HEAD",
     "check:tsconfig": "pnpm --filter @wizard/tools check:tsconfig",
     "test": "pnpm -r --no-bail test",

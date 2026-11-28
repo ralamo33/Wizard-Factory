@@ -12,7 +12,8 @@ type TextFieldProps = Readonly<{
   error: string | undefined;
   onChange: (value: string) => void;
   inputMode?: "numeric";
-  type?: "text" | "date";
+  type?: "text" | "date" | "email" | "password";
+  autoComplete?: "email" | "current-password" | "new-password";
   className?: string;
 }>;
 
@@ -26,6 +27,7 @@ export const TextField = ({
   onChange,
   inputMode,
   type = "text",
+  autoComplete,
   className = "",
 }: TextFieldProps): JSX.Element => {
   const errorId = `${id}-error`;
@@ -42,6 +44,7 @@ export const TextField = ({
         className={inputClass}
         placeholder={placeholder}
         inputMode={inputMode}
+        autoComplete={autoComplete}
         value={value}
         aria-invalid={error !== undefined}
         aria-describedby={error === undefined ? undefined : errorId}

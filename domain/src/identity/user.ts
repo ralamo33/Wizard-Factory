@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { orderSchema } from "./order.ts";
-import { clerkUserIdSchema } from "./viewer.ts";
+import { userIdSchema } from "./viewer.ts";
 
 export const userSchema = z
   .object({
@@ -20,7 +20,7 @@ export const storedUserSchema = userSchema
   .unwrap()
   .extend({
     id: z.string({ error: "A stored user needs an id." }),
-    userId: clerkUserIdSchema,
+    userId: userIdSchema,
     swornOn: z.iso.datetime({ error: "Sworn on must be an ISO date and time." }),
   })
   .readonly();
