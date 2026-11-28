@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "check:tsconfig": "node --experimental-strip-types src/checkTsconfigs.ts",
+    "new-app": "node --experimental-strip-types src/newApp/newApp.ts",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
   }
 }

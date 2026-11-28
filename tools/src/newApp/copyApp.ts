@@ -1,0 +1,66 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+type AppInputs = Readonly<{ name: string; owner: string; webHost: string; apiHost: string }>;
+
+type Edit = Readonly<{ file: string; from: string; to: string }>;
+
+const removedPaths = ["tools/src/newApp", "todo.txt"];
+
+const edits = ({ name, owner, webHost, apiHost }: AppInputs): readonly Edit[] => [
+  { file: "package.json", from: '"name": "wizard",', to: `"name": "${name}",` },
+  { file: "package.json", from: '\n    "new-app": "pnpm --filter @app/tools new-app",', to: "" },
+  { file: "tools/package.json", from: '\n    "new-app": "node --experimental-strip-types src/newApp/newApp.ts",', to: "" },
+  { file: "compose.yaml", from: "name: wizard-factory\n", to: `name: ${name}\n` },
+  { file: ".railway/railway.ts", from: 'github("ralamo33/Wizard-Factory",', to: `github("${owner}/${name}",` },
+  { file: ".railway/railway.ts", from: 'project("wizard-factory",', to: `project("${name}",` },
+  { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";', to: `const webHost = "${webHost}";` },
+  { file: ".railway/railway.ts", from: 'const apiHost = "wizardapi.ralamo.app";', to: `const apiHost = "${apiHost}";` },
+  { file: "README.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
+  { file: "CLAUDE.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
+];
+
+const applyEdits = (targetDir: string, list: readonly Edit[]): readonly string[] => {
+  const results = [...new Set(list.map(({ file }) => file))].map((file) => {
+    const fileEdits = list.filter((edit) => edit.file === file);
+    const original = readFileSync(join(targetDir, file), "utf8");
+
+    return {
+      file,
+      text: fileEdits.reduce((text, { from, to }) => text.replace(from, () => to), original),
+      missing: fileEdits.filter(({ from }) => !original.includes(from)).map(({ from }) => `${file}: ${from.trim()}`),
+    };
+  });
+  const missing = results.flatMap((result) => result.missing);
+
+  if (missing.length === 0) {
+    results.forEach(({ file, text }) => {
+      writeFileSync(join(targetDir, file), text);
+    });
+  }
+
+  return missing;
+};
+
+const git = (targetDir: string, args: readonly string[]): void => {
+  execFileSync("git", ["-C", targetDir, ...args]);
+};
+
+export const copyApp = (inputs: AppInputs, sourceRepo: string, targetDir: string): readonly string[] => {
+  mkdirSync(targetDir, { recursive: true });
+  execFileSync("tar", ["-x", "-C", targetDir], { input: execFileSync("git", ["-C", sourceRepo, "archive", "HEAD"], { maxBuffer: 2 ** 30 }) });
+  removedPaths.forEach((path) => {
+    rmSync(join(targetDir, path), { recursive: true });
+  });
+
+  const missing = applyEdits(targetDir, edits(inputs));
+
+  if (missing.length === 0) {
+    git(targetDir, ["init", "--quiet", "--initial-branch", "main"]);
+    git(targetDir, ["add", "--all"]);
+    git(targetDir, ["commit", "--quiet", "--message", "Initial commit"]);
+  }
+
+  return missing;
+};

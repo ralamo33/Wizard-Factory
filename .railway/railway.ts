@@ -1,5 +1,8 @@
 import { defineRailway, github, postgres, preserve, project, service } from "railway/iac";
 
+const webHost = "wizard.ralamo.app";
+const apiHost = "wizardapi.ralamo.app";
+
 const repo = github("ralamo33/Wizard-Factory", { branch: "main" });
 
 const restartOnFailure = { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3 } as const;
@@ -28,8 +31,8 @@ export default defineRailway(() => {
       AUTH_DATABASE_PASSWORD: preserve(),
       AUTH_DATABASE_URL: "postgresql://auth_user:${{AUTH_DATABASE_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
       BETTER_AUTH_SECRET: preserve(),
-      BETTER_AUTH_URL: "https://wizardapi.ralamo.app",
-      WEB_ORIGIN: "https://wizard.ralamo.app",
+      BETTER_AUTH_URL: `https://${apiHost}`,
+      WEB_ORIGIN: `https://${webHost}`,
     },
   });
 
@@ -43,7 +46,7 @@ export default defineRailway(() => {
     deploy: restartOnFailure,
     env: {
       PORT: "8080",
-      VITE_API_URL: "https://wizardapi.ralamo.app",
+      VITE_API_URL: `https://${apiHost}`,
     },
   });
 
