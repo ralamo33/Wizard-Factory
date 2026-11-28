@@ -33,7 +33,7 @@ constraints this repo adds on top, alongside `web/CLAUDE.md`.
 - `<MotionConfig reducedMotion="user">` already wraps the app in
   `web/src/main.tsx`. Don't add another.
 
-### Tokens and the `wizard/motion-tokens` lint rule
+### Tokens and the `arch/motion-tokens` lint rule
 
 All timing comes from `web/src/genericComponents/motionTokens.ts`:
 

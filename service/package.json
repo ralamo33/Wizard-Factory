@@ -1,11 +1,11 @@
 {
-  "name": "@wizard/service",
+  "name": "@app/service",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@praha/byethrow": "0.13.0",
-    "@wizard/domain": "workspace:*",
-    "@wizard/store": "workspace:*"
+    "@app/domain": "workspace:*",
+    "@app/store": "workspace:*",
+    "@praha/byethrow": "0.13.0"
   }
 }

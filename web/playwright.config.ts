@@ -32,7 +32,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "pnpm --filter @wizard/trpc start",
+      command: "pnpm --filter @app/trpc start",
       url: `${apiOrigin}/listUsers`,
       env: { ...ports, WEB_ORIGIN: webOrigin, BETTER_AUTH_URL: apiOrigin },
       reuseExistingServer: !isCi,

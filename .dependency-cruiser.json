@@ -57,7 +57,7 @@
     },
     {
       "name": "web-no-zod",
-      "comment": "web validates through @wizard/domain schemas and never imports zod.",
+      "comment": "web validates through @app/domain schemas and never imports zod.",
       "severity": "error",
       "from": { "path": "^web/src/" },
       "to": { "path": "node_modules/zod/" }
@@ -71,7 +71,7 @@
     },
     {
       "name": "better-auth-server-only-in-auth",
-      "comment": "The Better Auth server lives in auth; trpc reaches it only through @wizard/auth.",
+      "comment": "The Better Auth server lives in auth; trpc reaches it only through @app/auth.",
       "severity": "error",
       "from": { "pathNot": "^auth/" },
       "to": { "path": "node_modules/(better-auth|@better-auth/[^/]+)/", "pathNot": "node_modules/better-auth/dist/client/" }
@@ -85,7 +85,7 @@
     },
     {
       "name": "web-auth-types-only",
-      "comment": "web may only import types from @wizard/auth, never its server code.",
+      "comment": "web may only import types from @app/auth, never its server code.",
       "severity": "error",
       "from": { "path": "^web/" },
       "to": { "path": "^auth/", "dependencyTypesNot": ["type-only"] }
@@ -141,7 +141,7 @@
     },
     {
       "name": "generic-components-are-leaves",
-      "comment": "Generic components are prop-only: nothing else from web/src and no @wizard packages.",
+      "comment": "Generic components are prop-only: nothing else from web/src and no @app packages.",
       "severity": "error",
       "from": { "path": "^web/src/genericComponents/" },
       "to": { "pathNot": "^web/src/genericComponents/|node_modules/" }

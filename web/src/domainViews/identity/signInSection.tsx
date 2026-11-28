@@ -1,5 +1,5 @@
+import type { Credentials } from "@app/domain";
 import { Link } from "@tanstack/react-router";
-import type { Credentials } from "@wizard/domain";
 import { type JSX, useState } from "react";
 
 import { SectionHeading } from "../../genericComponents/sectionHeading.tsx";

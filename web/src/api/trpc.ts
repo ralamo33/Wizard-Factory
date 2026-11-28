@@ -1,7 +1,7 @@
+import type { AppRouter } from "@app/trpc";
 import { QueryClient } from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import type { AppRouter } from "@wizard/trpc";
 
 export const queryClient = new QueryClient();
 

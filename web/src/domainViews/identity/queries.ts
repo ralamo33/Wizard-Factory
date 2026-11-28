@@ -1,5 +1,5 @@
+import type { Credentials, ListUsersPage, ListUsersQuery, StoredUser, User } from "@app/domain";
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import type { Credentials, ListUsersPage, ListUsersQuery, StoredUser, User } from "@wizard/domain";
 
 import { authClient, isSignedInQuery } from "../../api/auth.ts";
 import { trpc } from "../../api/trpc.ts";

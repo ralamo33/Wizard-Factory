@@ -1,5 +1,5 @@
 {
-  "name": "@wizard/auth",
+  "name": "@app/auth",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
@@ -11,7 +11,7 @@
     "db:seed": "node --experimental-strip-types --env-file-if-exists=../.env src/seedE2eUser.ts"
   },
   "dependencies": {
-    "@wizard/domain": "workspace:*",
+    "@app/domain": "workspace:*",
     "better-auth": "1.7.28",
     "drizzle-orm": "1.0.0-rc.5",
     "postgres": "4.1.1"

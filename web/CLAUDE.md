@@ -5,8 +5,8 @@ A React, TanStack Router and Tailwind app with strict boundary and ESLint rules.
 ## Where code goes
 
 - **`api/`** owns all trpc and server calls: the trpc client and `queryClient`.
-- **`domainViews/<context>/`** displays domain objects, typically ones retrieved from api calls. Named after the backend bounded context (`identity`). `index.ts` is its public API; `queries.ts` is its only door to `api/`. It shows `@wizard/domain` objects and never defines schemas.
-- **`genericComponents/`** holds common components like buttons and cards: the beginning of a design system. Imports nothing from `web/src` or `@wizard/*`.
+- **`domainViews/<context>/`** displays domain objects, typically ones retrieved from api calls. Named after the backend bounded context (`identity`). `index.ts` is its public API; `queries.ts` is its only door to `api/`. It shows `@app/domain` objects and never defines schemas.
+- **`genericComponents/`** holds common components like buttons and cards: the beginning of a design system. Imports nothing from `web/src` or `@app/*`.
 - **`contextsGlobal/`** holds app-wide React contexts.
 - **`routes/`** holds TanStack file routes. A route file loads data and composes sections; no real markup.
 - **`routes/-<route>/`** holds code used only by that route (`-home` for `index.tsx`); the router ignores `-` folders. `-root` belongs to `__root.tsx` and is the only `-` folder other routes may import.
@@ -55,7 +55,7 @@ A context file exports only `XProvider` and `useX`. One context holds state and 
 
 ## Forms
 
-TanStack Form, validated with the schema from `@wizard/domain`; `web` never imports `zod`. Fields are `genericComponents/textField.tsx`, which requires a `label`. Raw `<input>`, `<select>` and `<textarea>` are banned outside `genericComponents`. Never disable submit for invalid input: submit shows the errors and focuses the first invalid field.
+TanStack Form, validated with the schema from `@app/domain`; `web` never imports `zod`. Fields are `genericComponents/textField.tsx`, which requires a `label`. Raw `<input>`, `<select>` and `<textarea>` are banned outside `genericComponents`. Never disable submit for invalid input: submit shows the errors and focuses the first invalid field.
 
 ## Accessibility
 

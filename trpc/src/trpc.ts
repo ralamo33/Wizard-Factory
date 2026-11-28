@@ -1,5 +1,5 @@
+import type { Permission } from "@app/domain";
 import { initTRPC, TRPCError } from "@trpc/server";
-import type { Permission } from "@wizard/domain";
 
 import type { Context } from "./context.ts";
 

@@ -1,5 +1,5 @@
-import { viewerFromHeaders } from "@wizard/auth";
-import type { Viewer } from "@wizard/domain";
+import { viewerFromHeaders } from "@app/auth";
+import type { Viewer } from "@app/domain";
 
 export type Context = Readonly<{ viewer: Viewer | undefined }>;
 

@@ -38,11 +38,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
-      - run: pnpm --filter @wizard/store exec drizzle-kit migrate
-      - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/setupDb.ts
-      - run: pnpm --filter @wizard/auth exec drizzle-kit migrate
-      - run: pnpm --filter @wizard/auth exec node --experimental-strip-types src/setupDb.ts
+      - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
+      - run: pnpm --filter @app/store exec drizzle-kit migrate
+      - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/setupDb.ts
+      - run: pnpm --filter @app/auth exec drizzle-kit migrate
+      - run: pnpm --filter @app/auth exec node --experimental-strip-types src/setupDb.ts
       - run: pnpm check
 
   gitleaks:
@@ -88,13 +88,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
-      - run: pnpm --filter @wizard/store exec drizzle-kit migrate
-      - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/setupDb.ts
-      - run: pnpm --filter @wizard/auth exec drizzle-kit migrate
-      - run: pnpm --filter @wizard/auth exec node --experimental-strip-types src/setupDb.ts
-      - run: pnpm --filter @wizard/auth db:seed
-      - run: pnpm --filter @wizard/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
+      - run: pnpm --filter @app/store exec drizzle-kit migrate
+      - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/setupDb.ts
+      - run: pnpm --filter @app/auth exec drizzle-kit migrate
+      - run: pnpm --filter @app/auth exec node --experimental-strip-types src/setupDb.ts
+      - run: pnpm --filter @app/auth db:seed
+      - run: pnpm --filter @app/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
@@ -113,7 +113,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @wizard/store exec drizzle-kit generate
-      - run: pnpm --filter @wizard/auth exec drizzle-kit generate
+      - run: pnpm --filter @app/store exec drizzle-kit generate
+      - run: pnpm --filter @app/auth exec drizzle-kit generate
       - run: git add --intent-to-add store/drizzle auth/drizzle
       - run: git diff --exit-code --stat store/drizzle auth/drizzle

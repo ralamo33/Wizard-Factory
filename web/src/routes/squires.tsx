@@ -1,5 +1,5 @@
+import { type ListUsersQuery, listUsersQuerySchema } from "@app/domain";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { type ListUsersQuery, listUsersQuerySchema } from "@wizard/domain";
 import type { JSX } from "react";
 
 import { SquiresTableSection } from "../domainViews/identity/index.ts";

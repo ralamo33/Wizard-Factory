@@ -9,6 +9,11 @@ packages:
 
 strictPeerDependencies: true
 
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-jsx-a11y>eslint: "10"
+    eslint-plugin-react>eslint: "10"
+
 catalog:
   "@trpc/server": ^11.23.0
   dependency-cruiser: 18.7.2

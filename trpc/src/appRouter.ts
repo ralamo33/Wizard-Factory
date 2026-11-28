@@ -1,5 +1,5 @@
-import { listUsersPageSchema, listUsersQuerySchema, userSchema } from "@wizard/domain";
-import { findUser, listUsers, saveUser } from "@wizard/service";
+import { listUsersPageSchema, listUsersQuerySchema, userSchema } from "@app/domain";
+import { findUser, listUsers, saveUser } from "@app/service";
 import { z } from "zod";
 
 import { orInternalError } from "./orInternalError.ts";

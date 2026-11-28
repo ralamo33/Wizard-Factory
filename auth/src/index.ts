@@ -1,4 +1,4 @@
-import { type Viewer, viewerSchema } from "@wizard/domain";
+import { type Viewer, viewerSchema } from "@app/domain";
 import { toNodeHandler } from "better-auth/node";
 
 import { auth } from "./auth.ts";

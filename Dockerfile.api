@@ -16,7 +16,7 @@ COPY store/package.json store/
 COPY trpc/package.json trpc/
 COPY tools/package.json tools/
 COPY web/package.json web/
-RUN pnpm install --prod --offline --frozen-lockfile --ignore-scripts --store-dir /pnpm/store --filter @wizard/trpc...
+RUN pnpm install --prod --offline --frozen-lockfile --ignore-scripts --store-dir /pnpm/store --filter @app/trpc...
 
 FROM base AS api
 COPY --from=deps /app ./

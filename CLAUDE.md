@@ -4,7 +4,7 @@ This is a monorepo with strict linting and module boundaries.
 
 ## Where code goes
 
-- **`domain`** holds the rules as zod schemas, with types derived from them via `z.infer`. No functions, no `Result`, no hand-written interfaces. Enforced by `wizard/schema-exports`.
+- **`domain`** holds the rules as zod schemas, with types derived from them via `z.infer`. No functions, no `Result`, no hand-written interfaces. Enforced by `arch/schema-exports`.
 - **`service`** holds the functions that act on domain data and all buisness logic.
 - **`store`** accesses Postgres through Drizzle, only called by `service` directly. Drizzle and postgres live only here and in `auth`.
 - **`auth`** is the Better Auth server: its tables in the `auth` Postgres schema, their migrations, and a narrow API (`authHandler`, `viewerFromHeaders`). It never imports `store`.
@@ -14,7 +14,7 @@ This is a monorepo with strict linting and module boundaries.
 - Everything that creates or changes domain data goes through `service`.
   Example: `domain/src/identity/user.ts` (`userSchema`, `User`) → `service/src/identity/userApplicationService.ts` (`createUser`) → `store/src/identity/userRepository.ts` (`users(tx).save`).
 
-Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`, `trpc`, `web`. The `wizard/*` rules live in `exportRules.ts`.
+Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`, `trpc`, `web`. The `arch/*` rules live in `exportRules.ts`.
 
 ## Module boundaries
 
