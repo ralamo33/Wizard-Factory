@@ -18,6 +18,22 @@ const edits = ({ name, owner, webHost, apiHost }: AppInputs): readonly Edit[] =>
   { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";', to: `const webHost = "${webHost}";` },
   { file: ".railway/railway.ts", from: 'const apiHost = "wizardapi.ralamo.app";', to: `const apiHost = "${apiHost}";` },
   { file: "README.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
+  { file: "README.md", from: "(tsconfig checks, `new-app`)", to: "(tsconfig checks)           " },
+  {
+    file: "README.md",
+    from: [
+      "## Create a new app",
+      "",
+      "```sh",
+      "pnpm new-app            # add --dry-run to stop before creating the GitHub repo and Railway project",
+      "```",
+      "",
+      "It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets and custom domains. Add the DNS records it prints at your registrar by hand.",
+      "",
+      "",
+    ].join("\n"),
+    to: "",
+  },
   { file: "CLAUDE.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
 ];
 

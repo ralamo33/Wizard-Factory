@@ -54,7 +54,7 @@ For e2e, `pnpm --filter @app/auth db:seed` creates the test user from `E2E_USER_
 pnpm new-app            # add --dry-run to stop before creating the GitHub repo and Railway project
 ```
 
-It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint, typecheck and tests, then creates the GitHub repo and the Railway project with its secrets and custom domains. Add the DNS records it prints at your registrar by hand.
+It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets and custom domains. Add the DNS records it prints at your registrar by hand.
 
 ## Checks
 

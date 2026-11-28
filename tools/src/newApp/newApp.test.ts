@@ -38,6 +38,7 @@ test("copyApp creates a renamed app that installs and typechecks", () => {
 
   assert.doesNotMatch(packageJson, /new-app/);
   assert.doesNotMatch(read("tools/package.json"), /new-app/);
+  assert.doesNotMatch(read("README.md"), /new-app|Wizard-Factory/);
   assert.equal(existsSync(join(targetDir, "tools/src/newApp")), false);
   assert.equal(existsSync(join(targetDir, "todo.txt")), false);
   assert.equal(existsSync(join(targetDir, ".env")), false);
