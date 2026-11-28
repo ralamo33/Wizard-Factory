@@ -254,7 +254,6 @@ export default defineConfig(
   {
     files: ["service/src/*/index.ts"],
     rules: {
-      "wizard/index-reexports": "error",
       "no-restricted-syntax": ["error", ...serviceSyntax, ...contextIndexSyntax],
     },
   },

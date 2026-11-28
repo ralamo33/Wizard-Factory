@@ -11,7 +11,7 @@ This is a monorepo with strict linting and module boundaries.
 - **`web`** consumes `trpc`, a presentation layer
 
 - Everything that creates or changes domain data goes through `service`.
-  Example: `domain/src/identity/user.ts` (`userSchema`, `User`) → `service/src/identity/createUser.ts` (`createUser`) → `store/src/identity/userRepository.ts` (`users(tx).save`).
+  Example: `domain/src/identity/user.ts` (`userSchema`, `User`) → `service/src/identity/userApplicationService.ts` (`createUser`) → `store/src/identity/userRepository.ts` (`users(tx).save`).
 
 Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`, `trpc`, `web`. The `wizard/*` rules live in `exportRules.ts`.
 
