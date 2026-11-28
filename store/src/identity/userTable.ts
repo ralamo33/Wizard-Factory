@@ -1,7 +1,8 @@
 import type { Order } from "@wizard/domain";
 import { sql } from "drizzle-orm";
 import { index, integer, pgPolicy, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-import { authenticatedRole } from "drizzle-orm/supabase";
+
+import { authenticatedRole } from "../shared/authenticatedRole.ts";
 
 const isOwner = sql`((select auth.jwt())->>'sub') = user_id`;
 

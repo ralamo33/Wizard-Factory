@@ -407,7 +407,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["store/drizzle.config.ts"],
+    files: ["store/drizzle.config.ts", ".railway/railway.ts"],
     rules: {
       "import-x/no-default-export": "off",
     },

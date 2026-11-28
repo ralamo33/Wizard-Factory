@@ -1,6 +1,8 @@
 import { verifyToken } from "@clerk/backend";
 import { type Viewer, viewerSchema } from "@wizard/domain";
 
+import { allowedOriginsFrom } from "./allowedOrigins.ts";
+
 export type Context = Readonly<{ viewer: Viewer | undefined }>;
 
 type VerifyToken = (token: string) => Promise<unknown>;
@@ -22,7 +24,7 @@ const viewerFrom = (claims: unknown): Viewer | undefined => {
 const verifyWithClerk: VerifyToken = async (token) =>
   verifyToken(token, {
     jwtKey: process.env["CLERK_JWT_KEY"],
-    authorizedParties: [process.env["WEB_ORIGIN"]].filter((origin) => origin !== undefined),
+    authorizedParties: [...allowedOriginsFrom(process.env["WEB_ORIGIN"])],
   });
 
 export const createContextWith =

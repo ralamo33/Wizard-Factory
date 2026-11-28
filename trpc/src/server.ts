@@ -1,11 +1,4 @@
-import { createHTTPServer } from "@trpc/server/adapters/standalone";
+import { allowedOriginsFrom } from "./allowedOrigins.ts";
+import { createApiServer } from "./apiServer.ts";
 
-import { appRouter } from "./appRouter.ts";
-import { createContext } from "./context.ts";
-
-const server = createHTTPServer({
-  router: appRouter,
-  createContext,
-});
-
-server.listen(Number(process.env["API_PORT"] ?? "3000"));
+createApiServer(allowedOriginsFrom(process.env["WEB_ORIGIN"])).listen(Number(process.env["API_PORT"] ?? "3000"), "::");

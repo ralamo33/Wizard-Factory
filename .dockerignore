@@ -15,5 +15,4 @@
 **/.claude
 **/.agents
 **/skills-lock.json
-store/supabase
 **/*.md

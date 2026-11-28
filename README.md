@@ -30,7 +30,7 @@ Requires Node 22 and pnpm 10.
 ```sh
 pnpm install
 pnpm --filter @wizard/trpc start   # API on :3000 (API_PORT)
-pnpm --filter @wizard/web start    # Web on :8080 (WEB_PORT), proxies /trpc to the API
+pnpm --filter @wizard/web start    # Web on :8080 (WEB_PORT), proxies /trpc to the API unless VITE_API_URL is set
 ```
 
 ## Run with Docker
@@ -41,7 +41,7 @@ Copy `.env-docker.example` to `.env-docker` and fill in the values, then:
 docker compose --env-file .env-docker up --build
 ```
 
-Open http://localhost:8080. `WEB_ORIGIN` must match the origin in the browser. The containers don't run migrations; apply them against Supabase separately.
+Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Clerk. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`).
 
 ## Checks
 
