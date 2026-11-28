@@ -1,38 +1,16 @@
-import { verifyToken } from "@clerk/backend";
-import { type Viewer, viewerSchema } from "@wizard/domain";
-
-import { allowedOriginsFrom } from "./allowedOrigins.ts";
+import { viewerFromHeaders } from "@wizard/auth";
+import type { Viewer } from "@wizard/domain";
 
 export type Context = Readonly<{ viewer: Viewer | undefined }>;
 
-type VerifyToken = (token: string) => Promise<unknown>;
+type SessionHeaders = Readonly<{ cookie?: string | undefined }>;
 
-type ContextRequest = Readonly<{ req: Readonly<{ headers: Readonly<{ authorization?: string | undefined }> }> }>;
+type ViewerFromHeaders = (headers: SessionHeaders) => Promise<Viewer | undefined>;
 
-const bearerToken = (authorization: string | undefined): string | undefined => /^Bearer (?<token>\S+)$/u.exec(authorization ?? "")?.groups?.["token"];
+type ContextRequest = Readonly<{ req: Readonly<{ headers: SessionHeaders }> }>;
 
-const viewerFrom = (claims: unknown): Viewer | undefined => {
-  const parsed = viewerSchema.safeParse(
-    typeof claims === "object" && claims !== null
-      ? { userId: "sub" in claims ? claims.sub : undefined, permissions: "app_permissions" in claims ? claims.app_permissions : [] }
-      : undefined,
-  );
+const createContextWith =
+  (viewerFrom: ViewerFromHeaders) =>
+  async ({ req }: ContextRequest): Promise<Context> => ({ viewer: await viewerFrom(req.headers) });
 
-  return parsed.success ? parsed.data : undefined;
-};
-
-const verifyWithClerk: VerifyToken = async (token) =>
-  verifyToken(token, {
-    jwtKey: process.env["CLERK_JWT_KEY"],
-    authorizedParties: [...allowedOriginsFrom(process.env["WEB_ORIGIN"])],
-  });
-
-export const createContextWith =
-  (verify: VerifyToken) =>
-  async ({ req }: ContextRequest): Promise<Context> => {
-    const token = bearerToken(req.headers.authorization);
-
-    return { viewer: token === undefined ? undefined : await verify(token).then(viewerFrom, () => undefined) };
-  };
-
-export const createContext = createContextWith(verifyWithClerk);
+export const createContext = createContextWith(viewerFromHeaders);

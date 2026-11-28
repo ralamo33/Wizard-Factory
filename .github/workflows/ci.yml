@@ -28,6 +28,8 @@ jobs:
       ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres
       DATABASE_PASSWORD: ci-app-user
       DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres
+      AUTH_DATABASE_PASSWORD: ci-auth-user
+      AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -39,6 +41,8 @@ jobs:
       - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
       - run: pnpm --filter @wizard/store exec drizzle-kit migrate
       - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/setupDb.ts
+      - run: pnpm --filter @wizard/auth exec drizzle-kit migrate
+      - run: pnpm --filter @wizard/auth exec node --experimental-strip-types src/setupDb.ts
       - run: pnpm check
 
   gitleaks:
@@ -70,10 +74,12 @@ jobs:
       ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres
       DATABASE_PASSWORD: ci-app-user
       DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres
-      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-      CLERK_JWT_KEY: ${{ secrets.CLERK_JWT_KEY }}
-      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
-      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      AUTH_DATABASE_PASSWORD: ci-auth-user
+      AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres
+      BETTER_AUTH_SECRET: ci-only-better-auth-secret-for-the-throwaway-db
+      BETTER_AUTH_URL: http://localhost:3100
+      E2E_USER_EMAIL: e2e@example.com
+      E2E_USER_PASSWORD: ci-e2e-user-password
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -85,6 +91,9 @@ jobs:
       - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
       - run: pnpm --filter @wizard/store exec drizzle-kit migrate
       - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/setupDb.ts
+      - run: pnpm --filter @wizard/auth exec drizzle-kit migrate
+      - run: pnpm --filter @wizard/auth exec node --experimental-strip-types src/setupDb.ts
+      - run: pnpm --filter @wizard/auth db:seed
       - run: pnpm --filter @wizard/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
@@ -105,5 +114,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @wizard/store exec drizzle-kit generate
-      - run: git add --intent-to-add store/drizzle
-      - run: git diff --exit-code --stat store/drizzle
+      - run: pnpm --filter @wizard/auth exec drizzle-kit generate
+      - run: git add --intent-to-add store/drizzle auth/drizzle
+      - run: git diff --exit-code --stat store/drizzle auth/drizzle

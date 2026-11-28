@@ -9,6 +9,7 @@ FROM base AS deps
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --store-dir /pnpm/store && rm -rf node_modules
 COPY package.json ./
+COPY auth/package.json auth/
 COPY domain/package.json domain/
 COPY service/package.json service/
 COPY store/package.json store/
@@ -20,6 +21,8 @@ RUN pnpm install --prod --offline --frozen-lockfile --ignore-scripts --store-dir
 FROM base AS api
 COPY --from=deps /app ./
 COPY store/drizzle store/drizzle
+COPY auth/drizzle auth/drizzle
+COPY auth/src auth/src
 COPY domain/src domain/src
 COPY store/src store/src
 COPY service/src service/src

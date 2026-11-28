@@ -1,3 +1,4 @@
+export { type Credentials, credentialsSchema } from "./identity/credentials.ts";
 export {
   type ListUsersPage,
   listUsersPageSchema,
@@ -10,5 +11,5 @@ export {
 } from "./identity/listUsers.ts";
 export { type Order, orderSchema } from "./identity/order.ts";
 export { type StoredUser, storedUserSchema, type User, userSchema } from "./identity/user.ts";
-export { type ClerkUserId, clerkUserIdSchema, type Permission, permissionSchema, type Viewer, viewerSchema } from "./identity/viewer.ts";
+export { type Permission, permissionSchema, type UserId, userIdSchema, type Viewer, viewerSchema } from "./identity/viewer.ts";
 export { type SortDirection, sortDirectionSchema } from "./shared/listQuery.ts";

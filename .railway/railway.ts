@@ -14,9 +14,9 @@ export default defineRailway(() => {
     build: {
       builder: "DOCKERFILE",
       dockerfilePath: "Dockerfile.api",
-      watchPatterns: ["/Dockerfile.api", ...workspaceManifests, "/domain/**", "/store/**", "/service/**", "/trpc/**"],
+      watchPatterns: ["/Dockerfile.api", ...workspaceManifests, "/auth/**", "/domain/**", "/store/**", "/service/**", "/trpc/**"],
     },
-    preDeploy: "node --experimental-strip-types store/src/shared/deployDb.ts",
+    preDeploy: ["node --experimental-strip-types store/src/shared/deployDb.ts", "node --experimental-strip-types auth/src/deployDb.ts"],
     healthcheck: "/health",
     deploy: restartOnFailure,
     env: {
@@ -25,8 +25,11 @@ export default defineRailway(() => {
       ADMIN_DATABASE_URL: db.env.DATABASE_URL,
       DATABASE_PASSWORD: preserve(),
       DATABASE_URL: "postgresql://app_user:${{DATABASE_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
-      CLERK_JWT_KEY: preserve(),
-      WEB_ORIGIN: "https://${{web.RAILWAY_PUBLIC_DOMAIN}}",
+      AUTH_DATABASE_PASSWORD: preserve(),
+      AUTH_DATABASE_URL: "postgresql://auth_user:${{AUTH_DATABASE_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
+      BETTER_AUTH_SECRET: preserve(),
+      BETTER_AUTH_URL: "https://wizardapi.ralamo.app",
+      WEB_ORIGIN: "https://wizard.ralamo.app",
     },
   });
 
@@ -40,8 +43,7 @@ export default defineRailway(() => {
     deploy: restartOnFailure,
     env: {
       PORT: "8080",
-      VITE_CLERK_PUBLISHABLE_KEY: preserve(),
-      VITE_API_URL: "https://${{api.RAILWAY_PUBLIC_DOMAIN}}",
+      VITE_API_URL: "https://wizardapi.ralamo.app",
     },
   });
 

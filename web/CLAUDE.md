@@ -80,9 +80,9 @@ TanStack Form, validated with the schema from `@wizard/domain`; `web` never impo
 
 ## Auth
 
-- Auth UI uses Clerk's pre-built components (`<SignIn />`, `<SignUp />`, `<UserButton />`, `<Show>`). Custom flows (`useSignIn`/`useSignUp`) are banned.
-- Clerk appearance uses semantic tokens only.
-- Auth state reaches routes through router context. Protected routes guard in `beforeLoad`.
+- Auth is Better Auth email and password. `api/auth.ts` owns the `createAuthClient` from `better-auth/react`; `domainViews/identity/queries.ts` is the only door to it (`useAuthSession`, `useSignIn`, `useSignUp`, `useSignOut`).
+- Sign-in and sign-up are our own forms (`domainViews/identity/credentialsForm.tsx`), validated with `credentialsSchema`. The client never sends a name; the server derives it from the email.
+- Auth state reaches routes through router context (`auth.isSignedIn()`). Protected routes guard in `beforeLoad`.
 - The UI hides things for UX only. The server (trpc + RLS) is the real gate.
 
 ## E2E locators

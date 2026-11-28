@@ -8,6 +8,7 @@ services:
     env_file: .env-docker
     environment:
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:${WEB_PORT:-8080}}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:${API_PORT:-3000}}
     ports:
       - "${API_PORT:-3000}:${API_PORT:-3000}"
     healthcheck:
@@ -23,7 +24,6 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
-        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY}
         VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-3000}}
     ports:
       - "${WEB_PORT:-8080}:8080"

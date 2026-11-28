@@ -7,6 +7,7 @@ WORKDIR /app
 COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --store-dir /pnpm/store && rm -rf node_modules
 COPY package.json tsconfig.base.json ./
+COPY auth/package.json auth/
 COPY domain/package.json domain/
 COPY service/package.json service/
 COPY store/package.json store/
@@ -18,7 +19,6 @@ COPY domain/tsconfig.json domain/
 COPY domain/src domain/src
 COPY web/tsconfig.json web/index.html web/vite.config.ts web/
 COPY web/src web/src
-ARG VITE_CLERK_PUBLISHABLE_KEY
 ARG VITE_API_URL
 RUN pnpm --filter @wizard/web build
 

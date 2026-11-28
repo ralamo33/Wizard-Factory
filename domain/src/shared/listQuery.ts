@@ -6,8 +6,6 @@ export type SortDirection = z.infer<typeof sortDirectionSchema>;
 
 export const containsFilterSchema = z.string({ error: "Enter text to search for." }).trim().min(1, { error: "Enter text to search for." }).optional();
 
-export const equalsFilterSchema = z.string({ error: "Choose a value to match." }).trim().min(1, { error: "Choose a value to match." }).optional();
-
 export const rangeFilterSchema = z
   .object({
     min: z.number({ error: "Enter the minimum as a number." }).optional(),

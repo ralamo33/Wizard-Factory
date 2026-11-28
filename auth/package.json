@@ -1,0 +1,22 @@
+{
+  "name": "@wizard/auth",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "db:generate": "node --env-file-if-exists=../.env node_modules/drizzle-kit/bin.cjs generate",
+    "test": "node --experimental-strip-types --env-file-if-exists=../.env --test \"src/**/*.test.ts\"",
+    "db:migrate": "node --env-file=../.env node_modules/drizzle-kit/bin.cjs migrate",
+    "db:setup": "node --experimental-strip-types --env-file=../.env src/setupDb.ts",
+    "db:seed": "node --experimental-strip-types --env-file-if-exists=../.env src/seedE2eUser.ts"
+  },
+  "dependencies": {
+    "@wizard/domain": "workspace:*",
+    "better-auth": "1.7.28",
+    "drizzle-orm": "1.0.0-rc.5",
+    "postgres": "4.1.1"
+  },
+  "devDependencies": {
+    "drizzle-kit": "1.0.0-rc.5"
+  }
+}

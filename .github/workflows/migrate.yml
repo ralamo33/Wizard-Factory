@@ -36,3 +36,11 @@ jobs:
           ADMIN_DATABASE_URL: ${{ secrets.ADMIN_DATABASE_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      - run: pnpm --filter @wizard/auth exec drizzle-kit migrate
+        env:
+          ADMIN_DATABASE_URL: ${{ secrets.ADMIN_DATABASE_URL }}
+      - run: pnpm --filter @wizard/auth exec node --experimental-strip-types src/setupDb.ts
+        env:
+          ADMIN_DATABASE_URL: ${{ secrets.ADMIN_DATABASE_URL }}
+          AUTH_DATABASE_URL: ${{ secrets.AUTH_DATABASE_URL }}
+          AUTH_DATABASE_PASSWORD: ${{ secrets.AUTH_DATABASE_PASSWORD }}

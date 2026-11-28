@@ -1,9 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { createClerkClient } from "@clerk/backend";
-import { clerkSetup, setupClerkTestingToken } from "@clerk/testing/playwright";
-
-import { expect, test as base } from "./fixtures.ts";
+import { expect, test } from "./fixtures.ts";
 
 type Squire = Readonly<{ name: string; age: number; order: string }>;
 
@@ -26,34 +23,7 @@ const invalidAges = [
   { age: "-3", message: "Age cannot be negative." },
 ];
 
-const clerkTestVerificationCode = "424242";
-
-const clerkBackend = createClerkClient({ secretKey: process.env["CLERK_SECRET_KEY"] ?? "" });
-
-const usersWithEmail = async (emailAddress: string): Promise<readonly string[]> => {
-  const { data } = await clerkBackend.users.getUserList({ emailAddress: [emailAddress] });
-
-  return data.filter((user) => user.emailAddresses.some((address) => address.emailAddress === emailAddress)).map((user) => user.id);
-};
-
-const test = base.extend<{ newUserEmail: string }>({
-  newUserEmail: async ({ page }, provide, testInfo) => {
-    await clerkSetup({ dotenv: false });
-    await setupClerkTestingToken({ page });
-
-    const emailAddress = `e2e-${randomUUID()}+clerk_test@example.com`;
-
-    await provide(emailAddress);
-
-    const createdUserIds = await usersWithEmail(emailAddress);
-
-    await Promise.all(createdUserIds.map(async (userId) => clerkBackend.users.deleteUser(userId)));
-    testInfo.annotations.push({ type: "deleted Clerk users", description: createdUserIds.length === 0 ? "none" : createdUserIds.join(", ") });
-
-    expect(createdUserIds).toHaveLength(1);
-    expect(await usersWithEmail(emailAddress)).toEqual([]);
-  },
-});
+const e2eUser = { email: process.env["E2E_USER_EMAIL"] ?? "", password: process.env["E2E_USER_PASSWORD"] ?? "" };
 
 const squiresUrl = (search: Readonly<{ pageLimit?: number; filters: object }>): string => {
   const params = new URLSearchParams({ filters: JSON.stringify(search.filters) });
@@ -67,24 +37,18 @@ const squiresUrl = (search: Readonly<{ pageLimit?: number; filters: object }>): 
 
 const named = (prefix: string, names: readonly string[]): string[] => names.map((name) => `${prefix} ${name}`);
 
-test("a newly signed-up squire can use the roll and swear the oath", async ({ page, request, newUserEmail }) => {
+test("a signed-in squire can use the roll and swear the oath", async ({ page }) => {
   test.slow();
 
-  await test.step("sign up through Clerk's sign-up form", async () => {
-    await page.goto("/sign-up");
-    await page.getByLabel("Email address", { exact: true }).fill(newUserEmail);
-    await page.getByLabel("Password", { exact: true }).fill(`${randomUUID()}Aa1!`);
-    const codeSent = page.waitForResponse((response) => response.url().includes("/prepare_verification") && response.ok());
+  await test.step("sign in through the sign-in form", async () => {
+    await page.goto("/sign-in");
+    await page.getByLabel("Email", { exact: true }).fill(e2eUser.email);
+    await page.getByLabel("Password", { exact: true }).fill(e2eUser.password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await codeSent;
-    await page.getByRole("textbox", { name: "Enter verification code", exact: true }).pressSequentially(clerkTestVerificationCode);
-
-    await expect(page.getByRole("button", { name: "Open user menu", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   });
 
-  const token = await page.evaluate(async () => window.Clerk.session?.getToken());
-  const authorization = `Bearer ${token ?? ""}`;
   const prefix = `Sq${randomUUID().slice(0, 8)}`;
   const rowNames = page.getByRole("table", { name: "Sworn squires", exact: true }).getByRole("rowheader");
   const insertionOrder = squires.map((squire) => squire.name);
@@ -93,7 +57,7 @@ test("a newly signed-up squire can use the roll and swear the oath", async ({ pa
     await squires.reduce(async (previous, squire) => {
       await previous;
 
-      const response = await request.post("/trpc/createUser", { data: { ...squire, name: `${prefix} ${squire.name}` }, headers: { authorization } });
+      const response = await page.request.post("/trpc/createUser", { data: { ...squire, name: `${prefix} ${squire.name}` } });
 
       await expect(response).toBeOK();
     }, Promise.resolve());

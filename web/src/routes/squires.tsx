@@ -21,9 +21,9 @@ const Squires = (): JSX.Element => {
 
 export const Route = createFileRoute("/squires")({
   validateSearch: listUsersQuerySchema,
-  beforeLoad: ({ context, location }) => {
-    if (!context.auth.isSignedIn()) {
-      redirect({ href: `/sign-in?${new URLSearchParams({ redirect_url: location.href }).toString()}`, throw: true });
+  beforeLoad: async ({ context, location }) => {
+    if (!(await context.auth.isSignedIn())) {
+      redirect({ to: "/sign-in", search: { redirect: location.href }, throw: true });
     }
   },
   component: Squires,
