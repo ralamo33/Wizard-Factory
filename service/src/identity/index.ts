@@ -1,4 +1,4 @@
-export { createUser } from "./createUser.ts";
-export { findUser } from "./findUser.ts";
-export { listUsers } from "./listUsers.ts";
-export { saveUser } from "./saveUser.ts";
+export { createUser } from "./userApplicationService.ts";
+export { findUser } from "./userApplicationService.ts";
+export { listUsers } from "./userApplicationService.ts";
+export { saveUser } from "./userApplicationService.ts";

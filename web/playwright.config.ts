@@ -12,6 +12,7 @@ const isCi = process.env["CI"] !== undefined;
 const apiPort = "3100";
 const webPort = "8180";
 const webOrigin = `http://localhost:${webPort}`;
+const apiOrigin = `http://localhost:${apiPort}`;
 const ports = { API_PORT: apiPort, WEB_PORT: webPort };
 
 export default defineConfig({
@@ -32,14 +33,14 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @wizard/trpc start",
-      url: `http://localhost:${apiPort}/listUsers`,
+      url: `${apiOrigin}/listUsers`,
       env: { ...ports, WEB_ORIGIN: webOrigin },
       reuseExistingServer: !isCi,
     },
     {
       command: "pnpm build && pnpm preview",
       url: webOrigin,
-      env: ports,
+      env: { ...ports, VITE_API_URL: apiOrigin },
       reuseExistingServer: !isCi,
     },
   ],

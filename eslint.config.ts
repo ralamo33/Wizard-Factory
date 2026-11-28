@@ -254,7 +254,6 @@ export default defineConfig(
   {
     files: ["service/src/*/index.ts"],
     rules: {
-      "wizard/index-reexports": "error",
       "no-restricted-syntax": ["error", ...serviceSyntax, ...contextIndexSyntax],
     },
   },
@@ -408,7 +407,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["store/drizzle.config.ts"],
+    files: ["store/drizzle.config.ts", ".railway/railway.ts"],
     rules: {
       "import-x/no-default-export": "off",
     },

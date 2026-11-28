@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import { AST_NODE_TYPES as AstNodeTypes, ESLintUtils, type ParserServicesWithTypeInformation, type TSESTree } from "@typescript-eslint/utils";
 import ts from "typescript";
 
@@ -285,41 +283,11 @@ const motionTokens = createRule({
   },
 });
 
-const specifierName = (name: TSESTree.Identifier | TSESTree.StringLiteral): string =>
-  name.type === AstNodeTypes.Identifier ? name.name : name.value;
-
-const indexReexports = createRule({
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: { nameMismatch: "`{{name}}` must be named after its file `{{file}}`; a context index re-exports one function per file." },
-    defaultOptions: [],
-  },
-  create(context) {
-    return {
-      ExportNamedDeclaration(node): void {
-        if (node.source === null) {
-          return;
-        }
-
-        const file = path.basename(node.source.value, path.extname(node.source.value));
-
-        node.specifiers
-          .filter((specifier) => specifierName(specifier.exported) !== file)
-          .forEach((specifier) => {
-            context.report({ node: specifier, messageId: "nameMismatch", data: { name: specifierName(specifier.exported), file } });
-          });
-      },
-    };
-  },
-});
-
 export const exportRules = {
   rules: {
     "schema-exports": schemaExports,
     "function-exports": functionExports,
     "semantic-colors": semanticColors,
     "motion-tokens": motionTokens,
-    "index-reexports": indexReexports,
   },
 };

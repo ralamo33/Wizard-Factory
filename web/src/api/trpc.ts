@@ -6,6 +6,8 @@ import type { AppRouter } from "@wizard/trpc";
 
 export const queryClient = new QueryClient();
 
+const apiUrl: unknown = import.meta.env["VITE_API_URL"];
+
 const authorizationHeader = async (): Promise<Readonly<{ authorization?: string }>> => {
   const token = await getToken();
 
@@ -13,6 +15,8 @@ const authorizationHeader = async (): Promise<Readonly<{ authorization?: string 
 };
 
 export const trpc = createTRPCOptionsProxy<AppRouter>({
-  client: createTRPCClient<AppRouter>({ links: [httpBatchLink({ url: "/trpc", headers: authorizationHeader })] }),
+  client: createTRPCClient<AppRouter>({
+    links: [httpBatchLink({ url: typeof apiUrl === "string" && apiUrl !== "" ? apiUrl : "/trpc", headers: authorizationHeader })],
+  }),
   queryClient,
 });

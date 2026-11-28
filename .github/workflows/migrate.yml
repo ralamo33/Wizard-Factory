@@ -25,6 +25,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @wizard/store exec node --experimental-strip-types src/shared/bootstrapDb.ts
+        env:
+          ADMIN_DATABASE_URL: ${{ secrets.ADMIN_DATABASE_URL }}
       - run: pnpm --filter @wizard/store exec drizzle-kit migrate
         env:
           ADMIN_DATABASE_URL: ${{ secrets.ADMIN_DATABASE_URL }}
