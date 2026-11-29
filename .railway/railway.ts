@@ -19,7 +19,7 @@ export default defineRailway(() => {
       dockerfilePath: "Dockerfile.api",
       watchPatterns: ["/Dockerfile.api", ...workspaceManifests, "/auth/**", "/domain/**", "/store/**", "/service/**", "/trpc/**"],
     },
-    preDeploy: ["node --experimental-strip-types store/src/shared/deployDb.ts", "node --experimental-strip-types auth/src/deployDb.ts"],
+    preDeploy: ["sh -c 'node --experimental-strip-types store/src/shared/deployDb.ts && node --experimental-strip-types auth/src/deployDb.ts'"],
     healthcheck: "/health",
     deploy: restartOnFailure,
     env: {
