@@ -1,4 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "auth": { "entry": ["src/deployDb.ts"] },
+    "store": { "entry": ["src/shared/deployDb.ts"] }
+  },
   "ignore": ["web/src/genericComponents/motionTokens.ts", "**/.agents/**"]
 }
