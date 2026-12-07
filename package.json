@@ -12,6 +12,7 @@
     "depcruise": "depcruise --config .dependency-cruiser.json auth/src domain/src store/src service/src trpc/src web/src",
     "depcruise:affected": "pnpm depcruise --affected HEAD",
     "check:tsconfig": "pnpm --filter @app/tools check:tsconfig",
+    "new-app": "pnpm --filter @app/tools new-app",
     "test": "pnpm -r --no-bail test",
     "test:e2e": "pnpm --filter @app/web test:e2e",
     "knip": "knip",

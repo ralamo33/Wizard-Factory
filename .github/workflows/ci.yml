@@ -43,6 +43,8 @@ jobs:
       - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/setupDb.ts
       - run: pnpm --filter @app/auth exec drizzle-kit migrate
       - run: pnpm --filter @app/auth exec node --experimental-strip-types src/setupDb.ts
+      - run: git config --global user.name ci
+      - run: git config --global user.email ci@example.com
       - run: pnpm check
 
   gitleaks:

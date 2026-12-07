@@ -12,7 +12,7 @@ A pnpm monorepo: a React app talking to a tRPC API, with layer boundaries enforc
 | `auth`    | Better Auth server, its `auth` schema tables and migrations |
 | `trpc`    | API router (`appRouter`) and standalone HTTP server         |
 | `web`     | Vite + React 19 + TanStack Router/Query + Tailwind frontend |
-| `tools`   | Repo maintenance scripts (tsconfig checks)                  |
+| `tools`   | Repo maintenance scripts (tsconfig checks, `new-app`)       |
 
 ```mermaid
 graph LR
@@ -47,6 +47,16 @@ docker compose --env-file .env-docker up --build
 Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`, then `db:migrate` and `db:setup` in `auth`). Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables.
 
 For e2e, `pnpm --filter @app/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.
+
+## Create a new app
+
+```sh
+pnpm new-app            # add --dry-run to stop before creating the GitHub repo and Railway project
+```
+
+It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets and custom domains, and creates the domains' DNS records in Cloudflare.
+
+It requires `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Zone → DNS → Edit on the parent domain's zone; add `export CLOUDFLARE_API_TOKEN=...` to `~/.bashrc`.
 
 ## Checks
 
