@@ -1,0 +1,25 @@
+appId: com.wizardfactory.mobile
+---
+- tapOn: "Squire name"
+- inputText: ${SQUIRE}
+- tapOn: "Squire age"
+- inputText: "20"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Submit oath"
+    direction: DOWN
+- tapOn: "Submit oath"
+- scrollUntilVisible:
+    element: "Pending oaths on this device: 1"
+    direction: DOWN
+- stopApp
+- launchApp
+- assertVisible: "Squire roll"
+- scrollUntilVisible:
+    element: "Pending oaths on this device: 1"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+- tapOn: "Sign out"
+- assertVisible: "Create an account"

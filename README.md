@@ -66,3 +66,22 @@ pnpm test:e2e   # Playwright end-to-end tests
 ```
 
 Husky with lint-staged runs ESLint and Prettier on staged files at commit time.
+
+## iPhone and iPad
+
+The Expo app supports email sign-up and sign-in, the online squire roll, and offline oath submission. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.
+
+A submitted oath is saved in SQLite before the app confirms it is queued. Delivery runs on submit, reconnect, foreground, and periodic retry while the app is active. Signing out retains pending oaths for the original account. Each delivery uses that account’s session and the original submission ID.
+
+### Mobile end-to-end test
+
+The Maestro journey runs on macOS with Xcode, the Maestro CLI, and a booted iOS simulator. Use a disposable simulator and a migrated test database. The journey resets the app's local data and creates two accounts and an oath on each run.
+
+1. Install the CLI with `brew install mobile-dev-inc/tap/maestro`. Run `pnpm install` from the repository root.
+2. Create a root `.env.e2e` with `DATABASE_URL`, `AUTH_DATABASE_URL`, and `BETTER_AUTH_SECRET` for your test database. The runner starts the real API on port 39571 and stops it during the offline steps.
+3. Find the booted simulator with `xcrun simctl list devices booted` and set `SIMULATOR_UDID` to its identifier. From the repository root, run the commands below. Repeat with an iPad simulator to exercise the tablet layout.
+
+```sh
+EXPO_PUBLIC_API_URL=http://localhost:39571 pnpm --filter @app/mobile-presentation exec expo run:ios --configuration Release --device "$SIMULATOR_UDID"
+pnpm --filter @app/mobile-presentation test:e2e
+```
