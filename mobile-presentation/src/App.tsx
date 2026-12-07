@@ -52,7 +52,7 @@ function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => 
       <Text>Password</Text>
       <TextInput accessibilityLabel="Account password" style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
       <Text accessibilityRole="alert">{message}</Text>
-      <Button title={title} disabled={isBusy} onPress={() => void submit()} />
+      <Button title={title} accessibilityLabel={title + " with email"} disabled={isBusy} onPress={() => void submit()} />
       <Button
         disabled={isBusy}
         title={mode === "sign-in" ? "Create an account" : "Use an existing account"}
