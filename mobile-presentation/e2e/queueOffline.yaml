@@ -4,7 +4,8 @@ appId: com.wizardfactory.mobile
 - inputText: ${SQUIRE}
 - tapOn: "Squire age"
 - inputText: "20"
-- hideKeyboard
+# The number pad has no dismiss key, so tap a plain label to drop the keyboard.
+- tapOn: "Age"
 - scrollUntilVisible:
     element: "Submit oath"
     direction: DOWN
