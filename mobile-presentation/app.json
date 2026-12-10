@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Wizard Factory",
+    "slug": "wizard-factory",
+    "updates": { "enabled": false },
+    "platforms": ["ios"],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.wizardfactory.mobile" },
+    "plugins": ["expo-secure-store", "expo-sqlite"]
+  }
+}

@@ -1,5 +1,8 @@
 {
   "allowed": [
+    { "from": { "path": "^mobile-device/src/" }, "to": { "path": "^(mobile-device/src/|domain/src/)" } },
+    { "from": { "path": "^mobile-presentation/src/" }, "to": { "path": "^(mobile-presentation/src/|mobile-device/src/index\\.ts$|domain/src/)" } },
+    { "from": { "path": "^mobile-(device|presentation)/src/" }, "to": { "path": "^trpc/src/appRouter\\.ts$", "dependencyTypes": ["type-only"] } },
     { "from": {}, "to": { "path": "node_modules" } },
     { "from": {}, "to": { "dependencyTypes": ["core"] } },
     { "from": { "path": "^domain/src/" }, "to": { "path": "^domain/src/" } },

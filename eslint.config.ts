@@ -225,6 +225,11 @@ export default defineConfig(
     },
   },
   {
+    files: ["mobile-{device,presentation}/src/**/*.{ts,tsx}"],
+    settings: { "import-x/ignore": ["react-native[/\\\\]index\\.js$"] },
+    rules: { "unicorn/filename-case": ["error", { cases: { camelCase: true, kebabCase: true, pascalCase: true } }] },
+  },
+  {
     files: ["eslint.config.ts"],
     rules: {
       "import-x/no-default-export": "off",

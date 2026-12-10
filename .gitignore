@@ -6,3 +6,7 @@ playwright-report/
 blob-report/
 .env
 .env-docker
+
+.expo/
+.env.e2e
+mobile-presentation/ios/

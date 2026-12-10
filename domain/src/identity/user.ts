@@ -16,6 +16,13 @@ export const userSchema = z
 
 export type User = z.infer<typeof userSchema>;
 
+export const oathSubmissionSchema = userSchema
+  .unwrap()
+  .extend({
+    submissionId: z.uuid({ error: "The submission needs a valid identifier." }).optional(),
+  })
+  .readonly();
+
 export const storedUserSchema = userSchema
   .unwrap()
   .extend({

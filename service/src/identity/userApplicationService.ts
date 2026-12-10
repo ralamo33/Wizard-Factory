@@ -11,5 +11,5 @@ export const findUser = async (viewer: Viewer, id: string): Result.ResultAsync<S
 export const listUsers = async (viewer: Viewer, query: ListUsersQuery): Result.ResultAsync<ListUsersPage, DatabaseError> =>
   transactionSealed(viewer, async (tx) => users(tx).list(query));
 
-export const saveUser = async (viewer: Viewer, user: User): Result.ResultAsync<StoredUser, DatabaseError> =>
-  transactionSealed(viewer, async (tx) => users(tx).save(user));
+export const saveUser = async (viewer: Viewer, user: User, submissionId?: string): Result.ResultAsync<StoredUser, DatabaseError> =>
+  transactionSealed(viewer, async (tx) => users(tx).save(user, submissionId));
