@@ -42,6 +42,19 @@ test("copyApp creates a renamed app that installs and typechecks", () => {
   assert.equal(existsSync(join(targetDir, "tools/src/newApp")), false);
   assert.equal(existsSync(join(targetDir, "todo.txt")), false);
   assert.equal(existsSync(join(targetDir, ".env")), false);
+  assert.equal(existsSync(join(targetDir, ".github/workflows/mobile-recording.yml")), false);
+
+  const appJson = read("mobile-presentation/app.json");
+
+  assert.match(appJson, /"name": "acme-notes"/);
+  assert.match(appJson, /"slug": "acme-notes"/);
+  assert.match(appJson, /"bundleIdentifier": "com\.acme\.acme-notes"/);
+  [appJson, ...["credentials", "queueOffline", "signUp", "syncAfterSignIn"].map((flow) => read(`mobile-presentation/e2e/${flow}.yaml`))].forEach(
+    (text) => {
+      assert.doesNotMatch(text, /wizardfactory|Wizard Factory|wizard-factory/);
+    },
+  );
+  assert.match(read("mobile-presentation/.env"), /^EXPO_PUBLIC_API_URL=https:\/\/api\.acme\.dev$/m);
 
   execFileSync("pnpm", ["install"], { cwd: targetDir, stdio: "inherit" });
   execFileSync("pnpm", ["run", "typecheck"], { cwd: targetDir, stdio: "inherit" });
