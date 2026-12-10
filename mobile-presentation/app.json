@@ -2,9 +2,23 @@
   "expo": {
     "name": "Wizard Factory",
     "slug": "wizard-factory",
-    "updates": { "enabled": false },
+    "updates": {
+      "enabled": false
+    },
     "platforms": ["ios"],
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.wizardfactory.mobile" },
-    "plugins": ["expo-secure-store", "expo-sqlite"]
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.wizardfactory.mobile",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": ["expo-secure-store", "expo-sqlite"],
+    "extra": {
+      "eas": {
+        "projectId": "f96a8d17-7a4b-4357-9cd3-8d460b07d82f"
+      }
+    },
+    "owner": "ralamo33s-team"
   }
 }
