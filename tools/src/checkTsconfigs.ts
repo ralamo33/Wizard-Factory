@@ -4,7 +4,7 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..", "..");
 const baseConfig = "../tsconfig.base.json";
 const requiredLeaf = JSON.stringify({ extends: baseConfig });
-const browserPackages = new Set(["web"]);
+const bundledPackages = new Set(["web", "mobile-device", "mobile-presentation"]);
 
 const leafConfigs = readdirSync(root, { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== "node_modules")
@@ -17,14 +17,14 @@ const extendsBase = (parsed: unknown): boolean =>
 const isValid = (name: string, path: string): boolean => {
   const parsed: unknown = JSON.parse(readFileSync(path, "utf8"));
 
-  return browserPackages.has(name) ? extendsBase(parsed) : JSON.stringify(parsed) === requiredLeaf;
+  return bundledPackages.has(name) ? extendsBase(parsed) : JSON.stringify(parsed) === requiredLeaf;
 };
 
 const violations = leafConfigs.filter(({ name, path }) => !isValid(name, path));
 
 violations.forEach(({ name, path }) => {
   console.error(
-    browserPackages.has(name)
+    bundledPackages.has(name)
       ? `${path} must extend ${baseConfig}`
       : `${path} must be exactly ${requiredLeaf}; shared settings belong in tsconfig.base.json`,
   );

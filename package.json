@@ -9,7 +9,7 @@
     "lint": "eslint --cache .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "depcruise": "depcruise --config .dependency-cruiser.json auth/src domain/src store/src service/src trpc/src web/src",
+    "depcruise": "depcruise --config .dependency-cruiser.json auth/src domain/src store/src service/src trpc/src web/src mobile-device/src mobile-presentation/src",
     "depcruise:affected": "pnpm depcruise --affected HEAD",
     "check:tsconfig": "pnpm --filter @app/tools check:tsconfig",
     "new-app": "pnpm --filter @app/tools new-app",
@@ -18,7 +18,7 @@
     "knip": "knip",
     "docker:up": "docker compose --env-file .env-docker up --build",
     "docker:down": "docker compose --env-file .env-docker down",
-    "sherif": "sherif",
+    "sherif": "sherif --ignore-dependency react@19.3.0",
     "check": "pnpm check:tsconfig && pnpm typecheck && pnpm format:check && pnpm lint && pnpm sherif && pnpm knip && pnpm depcruise && pnpm test"
   },
   "lint-staged": {

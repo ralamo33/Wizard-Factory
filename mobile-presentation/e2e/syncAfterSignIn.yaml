@@ -1,0 +1,30 @@
+appId: com.wizardfactory.mobile
+---
+- tapOn: "Create an account"
+- runFlow:
+    file: credentials.yaml
+    env:
+      ACCOUNT: ${OTHER_EMAIL}
+      ACTION: Sign up
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+- assertNotVisible: "Pending oaths on this device: 1"
+- tapOn: "Sign out"
+- runFlow:
+    file: credentials.yaml
+    env:
+      ACCOUNT: ${EMAIL}
+      ACTION: Sign in
+- extendedWaitUntil:
+    visible: "${SQUIRE} · 20"
+    timeout: 65000
+# Reopen the roll from the server after local confirmation.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "${SQUIRE} · 20"
+    timeout: 20000
+- assertNotVisible:
+    text: "${SQUIRE} · 20"
+    index: 1

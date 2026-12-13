@@ -5,6 +5,8 @@ packages:
   - store
   - service
   - web
+  - mobile-device
+  - mobile-presentation
   - tools
 
 strictPeerDependencies: true

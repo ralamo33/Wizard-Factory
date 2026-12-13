@@ -1,6 +1,6 @@
 import type { ListUsersPage, ListUsersQuery, StoredUser, User, UserFilters, UserSort } from "@app/domain";
 import { Result } from "@praha/byethrow";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { type DatabaseError, databaseError, drizzleOf, type Tx } from "../shared/db.ts";
 import { applyListQuery, contains, inDateRange, inRange, type ListSpec, oneOf } from "../shared/listQuery.ts";
@@ -32,19 +32,20 @@ const rowIdOf = (id: string): number | undefined => (/^\d+$/u.test(id) && Number
 export const users = (
   tx: Tx,
 ): Readonly<{
-  save: (user: User) => Result.ResultAsync<StoredUser, DatabaseError>;
+  save: (user: User, submissionId?: string) => Result.ResultAsync<StoredUser, DatabaseError>;
   find: (id: string) => Result.ResultAsync<StoredUser | undefined, DatabaseError>;
   list: (query: ListUsersQuery) => Result.ResultAsync<ListUsersPage, DatabaseError>;
 }> => {
   const db = drizzleOf(tx);
 
   return {
-    save: async ({ name, age, order }) =>
+    save: async ({ name, age, order }, submissionId) =>
       Result.try({
         try: async () => {
           const [saved] = await db
             .insert(userTable)
-            .values({ name, age, ...(order === undefined ? {} : { order }) })
+            .values({ name, age, ...(submissionId === undefined ? {} : { submissionId }), ...(order === undefined ? {} : { order }) })
+            .onConflictDoUpdate({ target: [userTable.userId, userTable.submissionId], set: { submissionId: sql`excluded.submission_id` } })
             .returning();
 
           return saved === undefined ? Promise.reject(new Error("The insert returned no row.")) : toStoredUser(saved);

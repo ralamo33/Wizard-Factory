@@ -3,7 +3,7 @@ import type { Viewer } from "@app/domain";
 
 export type Context = Readonly<{ viewer: Viewer | undefined }>;
 
-type SessionHeaders = Readonly<{ cookie?: string | undefined }>;
+type SessionHeaders = Readonly<{ cookie?: string | undefined; authorization?: string | undefined }>;
 
 type ViewerFromHeaders = (headers: SessionHeaders) => Promise<Viewer | undefined>;
 
