@@ -124,6 +124,7 @@ jobs:
   railway-plan:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: prod
     permissions:
       contents: read
       pull-requests: write
@@ -146,6 +147,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, gitleaks, e2e, migrations]
     runs-on: ubuntu-latest
+    environment: prod
     permissions:
       contents: read
       pull-requests: read
@@ -156,4 +158,5 @@ jobs:
         with:
           command: apply
           railway-token: ${{ secrets.RAILWAY_TOKEN }}
+          package-manager: pnpm
           confirm-destructive: false
