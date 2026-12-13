@@ -6,7 +6,7 @@ type AppInputs = Readonly<{ name: string; owner: string; webHost: string; apiHos
 
 type Edit = Readonly<{ file: string; from: string; to: string }>;
 
-const removedPaths = ["tools/src/newApp", "todo.txt", ".github/workflows/mobile-recording.yml"];
+const removedPaths = ["tools/src/newApp", ".github/workflows/mobile-recording.yml"];
 
 const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", "syncAfterSignIn.yaml", "run.sh"].map(
   (file) => `mobile-presentation/e2e/${file}`,
