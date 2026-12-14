@@ -142,7 +142,7 @@ const contextExportSyntax = [
 ];
 
 export default defineConfig(
-  globalIgnores(["**/routeTree.gen.ts", "**/dist/", "**/.agents/"]),
+  globalIgnores(["**/routeTree.gen.ts", "**/dist/", "**/.agents/", "mobile-presentation/metro.config.js"]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
