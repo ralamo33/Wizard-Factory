@@ -2,11 +2,15 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-type AppInputs = Readonly<{ name: string; owner: string; webHost: string; apiHost: string }>;
+export type Platform = "web" | "mobile" | "both";
+
+type AppInputs = Readonly<{ name: string; owner: string; platform: Platform; webHost: string | undefined; apiHost: string }>;
 
 type Edit = Readonly<{ file: string; from: string; to: string }>;
 
 const removedPaths = ["tools/src/newApp", ".github/workflows/mobile-recording.yml"];
+const mobilePaths = ["mobile-presentation", "mobile-device"];
+const webPaths = ["web", "Dockerfile.web", "docker"];
 
 const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", "syncAfterSignIn.yaml", "run.sh"].map(
   (file) => `mobile-presentation/e2e/${file}`,
@@ -14,44 +18,239 @@ const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", 
 
 const bundleIdPart = (value: string): string => value.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-const edits = ({ name, owner, webHost, apiHost }: AppInputs): readonly Edit[] => {
+const commonEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => [
+  { file: "package.json", from: '"name": "wizard",', to: `"name": "${name}",` },
+  { file: "package.json", from: '\n    "new-app": "pnpm --filter @app/tools new-app",', to: "" },
+  { file: "tools/package.json", from: '\n    "new-app": "node --experimental-strip-types src/newApp/newApp.ts",', to: "" },
+  { file: "compose.yaml", from: "name: wizard-factory\n", to: `name: ${name}\n` },
+  { file: ".railway/railway.ts", from: 'github("ralamo33/Wizard-Factory",', to: `github("${owner}/${name}",` },
+  { file: ".railway/railway.ts", from: 'project("wizard-factory",', to: `project("${name}",` },
+  { file: ".railway/railway.ts", from: 'const apiHost = "wizardapi.ralamo.app";', to: `const apiHost = "${apiHost}";` },
+  { file: "README.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
+  { file: "README.md", from: "(tsconfig checks, `new-app`)", to: "(tsconfig checks)           " },
+  {
+    file: "README.md",
+    from: [
+      "## Create a new app",
+      "",
+      "```sh",
+      "pnpm new-app            # add --dry-run to stop before creating the GitHub repo and Railway project",
+      "```",
+      "",
+      "It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets and custom domains, and creates the domains' DNS records in Cloudflare.",
+      "",
+      "It requires `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Zone → DNS → Edit on the parent domain's zone; add `export CLOUDFLARE_API_TOKEN=...` to `~/.bashrc`.",
+      "",
+      "",
+    ].join("\n"),
+    to: "",
+  },
+  { file: "CLAUDE.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
+];
+
+const webEdits = ({ webHost }: AppInputs): readonly Edit[] => [
+  { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";', to: `const webHost = "${webHost ?? ""}";` },
+];
+
+const mobileEdits = ({ name, owner }: AppInputs): readonly Edit[] => {
   const bundleId = `com.${bundleIdPart(owner)}.${bundleIdPart(name)}`;
 
   return [
-    { file: "package.json", from: '"name": "wizard",', to: `"name": "${name}",` },
-    { file: "package.json", from: '\n    "new-app": "pnpm --filter @app/tools new-app",', to: "" },
-    { file: "tools/package.json", from: '\n    "new-app": "node --experimental-strip-types src/newApp/newApp.ts",', to: "" },
-    { file: "compose.yaml", from: "name: wizard-factory\n", to: `name: ${name}\n` },
-    { file: ".railway/railway.ts", from: 'github("ralamo33/Wizard-Factory",', to: `github("${owner}/${name}",` },
-    { file: ".railway/railway.ts", from: 'project("wizard-factory",', to: `project("${name}",` },
-    { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";', to: `const webHost = "${webHost}";` },
-    { file: ".railway/railway.ts", from: 'const apiHost = "wizardapi.ralamo.app";', to: `const apiHost = "${apiHost}";` },
-    { file: "README.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
-    { file: "README.md", from: "(tsconfig checks, `new-app`)", to: "(tsconfig checks)           " },
-    {
-      file: "README.md",
-      from: [
-        "## Create a new app",
-        "",
-        "```sh",
-        "pnpm new-app            # add --dry-run to stop before creating the GitHub repo and Railway project",
-        "```",
-        "",
-        "It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets and custom domains, and creates the domains' DNS records in Cloudflare.",
-        "",
-        "It requires `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Zone → DNS → Edit on the parent domain's zone; add `export CLOUDFLARE_API_TOKEN=...` to `~/.bashrc`.",
-        "",
-        "",
-      ].join("\n"),
-      to: "",
-    },
-    { file: "CLAUDE.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
     { file: "mobile-presentation/app.json", from: '"name": "Wizard Factory"', to: `"name": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"slug": "wizard-factory"', to: `"slug": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"bundleIdentifier": "com.wizardfactory.mobile"', to: `"bundleIdentifier": "${bundleId}"` },
     ...mobileE2eFiles.map((file) => ({ file, from: "com.wizardfactory.mobile", to: bundleId })),
   ];
 };
+
+const withoutMobileEdits: readonly Edit[] = [
+  { file: "pnpm-workspace.yaml", from: "  - mobile-device\n  - mobile-presentation\n", to: "" },
+  { file: "package.json", from: " mobile-device/src mobile-presentation/src", to: "" },
+  { file: ".gitignore", from: "\n.expo/\n.env.e2e\nmobile-presentation/ios/\n", to: "" },
+  { file: "tools/src/checkTsconfigs.ts", from: 'new Set(["web", "mobile-device", "mobile-presentation"])', to: 'new Set(["web"])' },
+  {
+    file: ".dependency-cruiser.json",
+    from: [
+      '    { "from": { "path": "^mobile-device/src/" }, "to": { "path": "^(mobile-device/src/|domain/src/)" } },',
+      '    { "from": { "path": "^mobile-presentation/src/" }, "to": { "path": "^(mobile-presentation/src/|mobile-device/src/index\\\\.ts$|domain/src/)" } },',
+      '    { "from": { "path": "^mobile-(device|presentation)/src/" }, "to": { "path": "^trpc/src/appRouter\\\\.ts$", "dependencyTypes": ["type-only"] } },',
+      "",
+    ].join("\n"),
+    to: "",
+  },
+  {
+    file: "README.md",
+    from: [
+      "",
+      "## iPhone and iPad",
+      "",
+      "The Expo app supports email sign-up and sign-in, the online squire roll, and offline oath submission. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.",
+      "",
+      "A submitted oath is saved in SQLite before the app confirms it is queued. Delivery runs on submit, reconnect, foreground, and periodic retry while the app is active. Signing out retains pending oaths for the original account. Each delivery uses that account’s session and the original submission ID.",
+      "",
+      "### Mobile end-to-end test",
+      "",
+      "The Maestro journey runs on macOS with Xcode, the Maestro CLI, and a booted iOS simulator. Use a disposable simulator and a migrated test database. The journey resets the app's local data and creates two accounts and an oath on each run.",
+      "",
+      "1. Install the CLI with `brew install mobile-dev-inc/tap/maestro`. Run `pnpm install` from the repository root.",
+      "2. Create a root `.env.e2e` with `DATABASE_URL`, `AUTH_DATABASE_URL`, and `BETTER_AUTH_SECRET` for your test database. The runner starts the real API on port 39571 and stops it during the offline steps.",
+      "3. Find the booted simulator with `xcrun simctl list devices booted` and set `SIMULATOR_UDID` to its identifier. From the repository root, run the commands below. Repeat with an iPad simulator to exercise the tablet layout.",
+      "",
+      "```sh",
+      'EXPO_PUBLIC_API_URL=http://localhost:39571 pnpm --filter @app/mobile-presentation exec expo run:ios --configuration Release --device "$SIMULATOR_UDID"',
+      "pnpm --filter @app/mobile-presentation test:e2e",
+      "```",
+      "",
+    ].join("\n"),
+    to: "",
+  },
+];
+
+const withoutWebEdits: readonly Edit[] = [
+  { file: "pnpm-workspace.yaml", from: "  - web\n", to: "" },
+  { file: "package.json", from: " web/src", to: "" },
+  { file: "package.json", from: '\n    "test:e2e": "pnpm --filter @app/web test:e2e",', to: "" },
+  {
+    file: "tools/src/checkTsconfigs.ts",
+    from: 'new Set(["web", "mobile-device", "mobile-presentation"])',
+    to: 'new Set(["mobile-device", "mobile-presentation"])',
+  },
+  { file: "knip.json", from: '"web/src/genericComponents/motionTokens.ts", ', to: "" },
+  { file: "Dockerfile.api", from: "COPY web/package.json web/\n", to: "" },
+  { file: ".env-docker.example", from: "WEB_PORT=8080\nWEB_ORIGIN=http://localhost:8080\nVITE_API_URL=http://localhost:3000\n", to: "" },
+  { file: ".env-docker.example", from: "E2E_USER_EMAIL=e2e@example.com\nE2E_USER_PASSWORD=replace_me\n", to: "" },
+  { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";\n', to: "" },
+  { file: ".railway/railway.ts", from: "      WEB_ORIGIN: `https://${webHost}`,\n", to: "" },
+  {
+    file: ".railway/railway.ts",
+    from: [
+      "",
+      '  const web = service("web", {',
+      "    source: repo,",
+      "    build: {",
+      '      builder: "DOCKERFILE",',
+      '      dockerfilePath: "Dockerfile.web",',
+      '      watchPatterns: ["/Dockerfile.web", "/docker/nginx.conf", ...workspaceManifests, "/tsconfig.base.json", "/domain/**", "/web/**"],',
+      "    },",
+      "    deploy: restartOnFailure,",
+      "    env: {",
+      '      PORT: "8080",',
+      "      VITE_API_URL: `https://${apiHost}`,",
+      "    },",
+      "  });",
+      "",
+    ].join("\n"),
+    to: "",
+  },
+  { file: ".railway/railway.ts", from: "resources: [db, api, web]", to: "resources: [db, api]" },
+  { file: "compose.yaml", from: "      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:${WEB_PORT:-8080}}\n", to: "" },
+  {
+    file: "compose.yaml",
+    from: [
+      "",
+      "  web:",
+      "    build:",
+      "      context: .",
+      "      dockerfile: Dockerfile.web",
+      "      args:",
+      "        VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-3000}}",
+      "    ports:",
+      '      - "${WEB_PORT:-8080}:8080"',
+      "    depends_on:",
+      "      api:",
+      "        condition: service_healthy",
+      "    restart: unless-stopped",
+      "",
+    ].join("\n"),
+    to: "",
+  },
+  {
+    file: ".github/workflows/ci.yml",
+    from: [
+      "  e2e:",
+      "    runs-on: ubuntu-latest",
+      "    environment: docker-env",
+      "    services:",
+      "      postgres:",
+      "        image: postgres:17",
+      "        env:",
+      "          POSTGRES_PASSWORD: postgres",
+      "        ports:",
+      "          - 55322:5432",
+      "        options: >-",
+      "          --health-cmd pg_isready",
+      "          --health-interval 5s",
+      "          --health-timeout 5s",
+      "          --health-retries 10",
+      "    env:",
+      "      ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55322/postgres",
+      "      DATABASE_PASSWORD: ci-app-user",
+      "      DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres",
+      "      AUTH_DATABASE_PASSWORD: ci-auth-user",
+      "      AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres",
+      "      BETTER_AUTH_SECRET: ci-only-better-auth-secret-for-the-throwaway-db",
+      "      BETTER_AUTH_URL: http://localhost:3100",
+      "      E2E_USER_EMAIL: e2e@example.com",
+      "      E2E_USER_PASSWORD: ci-e2e-user-password",
+      "    steps:",
+      "      - uses: actions/checkout@v4",
+      "      - uses: pnpm/action-setup@v4",
+      "      - uses: actions/setup-node@v4",
+      "        with:",
+      "          node-version: 22",
+      "          cache: pnpm",
+      "      - run: pnpm install --frozen-lockfile",
+      "      - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/bootstrapDb.ts",
+      "      - run: pnpm --filter @app/store exec drizzle-kit migrate",
+      "      - run: pnpm --filter @app/store exec node --experimental-strip-types src/shared/setupDb.ts",
+      "      - run: pnpm --filter @app/auth exec drizzle-kit migrate",
+      "      - run: pnpm --filter @app/auth exec node --experimental-strip-types src/setupDb.ts",
+      "      - run: pnpm --filter @app/auth db:seed",
+      "      - run: pnpm --filter @app/web exec playwright install --with-deps chromium",
+      "      - run: pnpm test:e2e",
+      "      - uses: actions/upload-artifact@v4",
+      "        if: ${{ !cancelled() }}",
+      "        with:",
+      "          name: playwright-report",
+      "          path: web/playwright-report/",
+      "          retention-days: 14",
+      "",
+      "",
+    ].join("\n"),
+    to: "",
+  },
+  { file: "README.md", from: "| `web`     | Vite + React 19 + TanStack Router/Query + Tailwind frontend |\n", to: "" },
+  {
+    file: "README.md",
+    from: "  web --> trpc --> service --> store\n  trpc --> auth\n  web --> domain\n",
+    to: "  trpc --> service --> store\n  trpc --> auth\n",
+  },
+  { file: "README.md", from: "`web → trpc → service → store`", to: "`trpc → service → store`" },
+  {
+    file: "README.md",
+    from: "pnpm --filter @app/web start    # Web on :8080 (WEB_PORT), proxies /trpc to the API unless VITE_API_URL is set\n",
+    to: "",
+  },
+  {
+    file: "README.md",
+    from: "Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. ",
+    to: "",
+  },
+  {
+    file: "README.md",
+    from: "\nFor e2e, `pnpm --filter @app/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.\n",
+    to: "",
+  },
+  { file: "README.md", from: "pnpm test:e2e   # Playwright end-to-end tests\n", to: "" },
+];
+
+const platformEdits: Readonly<Record<Platform, (inputs: AppInputs) => readonly Edit[]>> = {
+  both: (inputs) => [...webEdits(inputs), ...mobileEdits(inputs)],
+  web: (inputs) => [...webEdits(inputs), ...withoutMobileEdits],
+  mobile: (inputs) => [...mobileEdits(inputs), ...withoutWebEdits],
+};
+
+const platformRemovedPaths: Readonly<Record<Platform, readonly string[]>> = { both: [], web: mobilePaths, mobile: webPaths };
 
 const applyEdits = (targetDir: string, list: readonly Edit[]): readonly string[] => {
   const results = [...new Set(list.map(({ file }) => file))].map((file) => {
@@ -75,24 +274,17 @@ const applyEdits = (targetDir: string, list: readonly Edit[]): readonly string[]
   return missing;
 };
 
-const git = (targetDir: string, args: readonly string[]): void => {
-  execFileSync("git", ["-C", targetDir, ...args]);
-};
-
 export const copyApp = (inputs: AppInputs, sourceRepo: string, targetDir: string): readonly string[] => {
   mkdirSync(targetDir, { recursive: true });
   execFileSync("tar", ["-x", "-C", targetDir], { input: execFileSync("git", ["-C", sourceRepo, "archive", "HEAD"], { maxBuffer: 2 ** 30 }) });
-  removedPaths.forEach((path) => {
+  [...removedPaths, ...platformRemovedPaths[inputs.platform]].forEach((path) => {
     rmSync(join(targetDir, path), { recursive: true });
   });
 
-  const missing = applyEdits(targetDir, edits(inputs));
+  const missing = applyEdits(targetDir, [...commonEdits(inputs), ...platformEdits[inputs.platform](inputs)]);
 
-  if (missing.length === 0) {
+  if (missing.length === 0 && inputs.platform !== "web") {
     writeFileSync(join(targetDir, "mobile-presentation/.env"), `EXPO_PUBLIC_API_URL=https://${inputs.apiHost}\n`);
-    git(targetDir, ["init", "--quiet", "--initial-branch", "main"]);
-    git(targetDir, ["add", "--all"]);
-    git(targetDir, ["commit", "--quiet", "--message", "Initial commit"]);
   }
 
   return missing;
