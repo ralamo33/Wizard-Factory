@@ -3,7 +3,7 @@ import { defineRailway, github, postgres, preserve, project, service } from "rai
 const webHost = "wizard.ralamo.app";
 const apiHost = "wizardapi.ralamo.app";
 
-const repo = github("ralamo33/Wizard-Factory", { branch: "main" });
+const repo = github("ralamo33/Wizard-Factory", { branch: "main", checkSuites: true });
 
 const restartOnFailure = { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3 } as const;
 
