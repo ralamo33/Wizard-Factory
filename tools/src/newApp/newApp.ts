@@ -278,7 +278,6 @@ const main = async (): Promise<number> => {
   });
   reportStatusHints(targetDir, domains);
   report(`If deploys don't start, give the Railway GitHub app access to ${repo} (Railway dashboard or GitHub app settings).`);
-  report('Turn on "Wait for CI" for the api and web services in Railway (service Settings → Source) so deploys wait for GitHub Actions.');
   report(`App: ${targetDir}`);
   report(`Repo: https://github.com/${repo}`);
   report(`Railway project: ${name} (run railway open in ${targetDir})`);
