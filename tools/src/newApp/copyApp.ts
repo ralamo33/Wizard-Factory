@@ -52,10 +52,14 @@ const webEdits = ({ webHost }: AppInputs): readonly Edit[] => [
   { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";', to: `const webHost = "${webHost ?? ""}";` },
 ];
 
-const mobileEdits = ({ name, owner }: AppInputs): readonly Edit[] => {
+const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
   const bundleId = `com.${bundleIdPart(owner)}.${bundleIdPart(name)}`;
+  const easApiUrl: Edit = { file: "mobile-presentation/eas.json", from: '"https://wizardapi.ralamo.app"', to: `"https://${apiHost}"` };
 
   return [
+    easApiUrl,
+    easApiUrl,
+    easApiUrl,
     { file: "mobile-presentation/app.json", from: '"name": "Wizard Factory"', to: `"name": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"slug": "wizard-factory"', to: `"slug": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"bundleIdentifier": "com.wizardfactory.mobile"', to: `"bundleIdentifier": "${bundleId}"` },

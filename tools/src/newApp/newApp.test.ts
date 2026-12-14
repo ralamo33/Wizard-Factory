@@ -107,6 +107,11 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
         },
       );
       assert.match(read("mobile-presentation/.env"), /^EXPO_PUBLIC_API_URL=https:\/\/api\.acme\.dev$/m);
+
+      const easJson = read("mobile-presentation/eas.json");
+
+      assert.equal(easJson.match(/"EXPO_PUBLIC_API_URL": "https:\/\/api\.acme\.dev"/g)?.length, 3);
+      assert.doesNotMatch(easJson, /wizardapi/);
     }
 
     execFileSync("pnpm", ["install"], { cwd: targetDir, stdio: "inherit" });
