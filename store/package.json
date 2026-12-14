@@ -4,10 +4,11 @@
   "type": "module",
   "exports": {
     "./identity": "./src/identity/index.ts",
-    "./shared": "./src/shared/index.ts"
+    "./shared": "./src/shared/index.ts",
+    "./system": "./src/shared/systemTransaction.ts"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --env-file-if-exists=../.env --test \"src/**/*.test.ts\"",
+    "test": "node --experimental-strip-types --env-file-if-exists=../.env src/shared/testRun.ts",
     "db:generate": "node --env-file-if-exists=../.env node_modules/drizzle-kit/bin.cjs generate",
     "db:bootstrap": "node --experimental-strip-types --env-file=../.env src/shared/bootstrapDb.ts",
     "db:migrate": "node --env-file=../.env node_modules/drizzle-kit/bin.cjs migrate",

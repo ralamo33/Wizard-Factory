@@ -30,6 +30,8 @@ export default defineRailway(() => {
       DATABASE_URL: "postgresql://app_user:${{DATABASE_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
       AUTH_DATABASE_PASSWORD: preserve(),
       AUTH_DATABASE_URL: "postgresql://auth_user:${{AUTH_DATABASE_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
+      JOBS_DATABASE_PASSWORD: preserve(),
+      JOBS_DATABASE_URL: "postgresql://jobs_user:${{JOBS_DATABASE_PASSWORD}}@${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
       BETTER_AUTH_SECRET: preserve(),
       BETTER_AUTH_URL: `https://${apiHost}`,
       WEB_ORIGIN: `https://${webHost}`,
