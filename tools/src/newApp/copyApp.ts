@@ -9,7 +9,7 @@ type AppInputs = Readonly<{ name: string; owner: string; platform: Platform; web
 type Edit = Readonly<{ file: string; from: string; to: string }>;
 
 const removedPaths = ["tools/src/newApp", ".github/workflows/mobile-recording.yml"];
-const mobilePaths = ["mobile-presentation", "mobile-device"];
+const mobilePaths = ["mobile-presentation", "mobile-device", ".github/workflows/mobile-build.yml"];
 const webPaths = ["web", "Dockerfile.web", "docker"];
 
 const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", "syncAfterSignIn.yaml", "run.sh"].map(
@@ -60,6 +60,7 @@ const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
     easApiUrl,
     easApiUrl,
     easApiUrl,
+    { file: "mobile-presentation/eas.json", from: '"production": { "ios": { "ascAppId": "6846942468" } }', to: '"production": {}' },
     { file: "package.json", from: '"name": "wizard",', to: `"name": "${name}",` },
     { file: "package.json", from: '\n    "new-app": "pnpm --filter @app/tools new-app",', to: "" },
     { file: "tools/package.json", from: '\n    "new-app": "node --experimental-strip-types src/newApp/newApp.ts",', to: "" },
