@@ -1,10 +1,22 @@
+import "./global.css";
+
 import { credentialsSchema } from "@app/domain";
 import { authenticate, restoreSession, type Session } from "@app/mobile-device";
+import { Cinzel_600SemiBold } from "@expo-google-fonts/cinzel/600SemiBold";
+import { CinzelDecorative_700Bold } from "@expo-google-fonts/cinzel-decorative/700Bold";
+import { CormorantGaramond_500Medium } from "@expo-google-fonts/cormorant-garamond/500Medium";
+import { useFonts } from "expo-font";
 import { type ReactElement, useEffect, useState } from "react";
-import { Button, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { withUniwind } from "uniwind";
 
+import { Button } from "./genericComponents/button.tsx";
+import { SectionHeading } from "./genericComponents/sectionHeading.tsx";
+import { TextField } from "./genericComponents/textField.tsx";
 import { Squires } from "./Squires.tsx";
+
+const Screen = withUniwind(SafeAreaView);
 
 function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => void }>): ReactElement {
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
@@ -36,26 +48,25 @@ function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => 
   }
 
   return (
-    <View style={styles.group}>
-      <Text accessibilityRole="header" style={styles.title}>
-        {title}
-      </Text>
-      <Text>Email</Text>
-      <TextInput
+    <View className="gap-4">
+      <SectionHeading eyebrow="Account" title={title} />
+      <TextField
+        label="Email"
         accessibilityLabel="Email address"
-        style={styles.input}
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
         onChangeText={setEmail}
       />
-      <Text>Password</Text>
-      <TextInput accessibilityLabel="Account password" style={styles.input} secureTextEntry value={password} onChangeText={setPassword} />
-      <Text accessibilityRole="alert">{message}</Text>
-      <Button title={title} accessibilityLabel={title + " with email"} disabled={isBusy} onPress={() => void submit()} />
+      <TextField label="Password" accessibilityLabel="Account password" secureTextEntry value={password} onChangeText={setPassword} />
+      <Text accessibilityRole="alert" className="px-5 font-body text-base text-danger">
+        {message}
+      </Text>
+      <Button label={title} accessibilityLabel={title + " with email"} disabled={isBusy} onPress={() => void submit()} />
       <Button
+        variant="ghost"
         disabled={isBusy}
-        title={mode === "sign-in" ? "Create an account" : "Use an existing account"}
+        label={mode === "sign-in" ? "Create an account" : "Use an existing account"}
         onPress={() => {
           setMode(mode === "sign-in" ? "sign-up" : "sign-in");
           setMessage("");
@@ -69,6 +80,12 @@ export function App(): ReactElement {
   const [session, setSession] = useState<Session>();
   const [isReady, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [hasFonts, fontError] = useFonts({
+    Cinzel_600SemiBold,
+    CinzelDecorative_700Bold,
+    CormorantGaramond_500Medium,
+  });
+  const isOpen = isReady && (hasFonts || fontError !== null);
 
   useEffect(() => {
     void restoreSession()
@@ -83,11 +100,11 @@ export function App(): ReactElement {
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.screen}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.container}>
-          <Text style={styles.brand}>Wizard Factory</Text>
-          {!isReady && <Text>Opening…</Text>}
-          {isReady && session !== undefined && (
+      <Screen className="flex-1 bg-background">
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="w-full max-w-xl self-center gap-8 px-5 py-8">
+          <Text className="text-center font-display text-sm tracking-[0.3em] text-primary uppercase">Wizard Factory</Text>
+          {!isOpen && <Text className="text-center font-body text-lg text-muted-foreground">Opening…</Text>}
+          {isOpen && session !== undefined && (
             <Squires
               key={session.owner}
               session={session}
@@ -96,23 +113,14 @@ export function App(): ReactElement {
               }}
             />
           )}
-          {isReady && session === undefined && (
+          {isOpen && session === undefined && (
             <>
-              <Text>{error}</Text>
+              {error !== "" && <Text className="text-center font-body text-base text-danger">{error}</Text>}
               <Credentials onSession={setSession} />
             </>
           )}
         </ScrollView>
-      </SafeAreaView>
+      </Screen>
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#faf8f2" },
-  container: { width: "100%", maxWidth: 720, alignSelf: "center", padding: 24, gap: 20 },
-  brand: { fontSize: 18, color: "#465d55", fontWeight: "600" },
-  title: { fontSize: 32, fontWeight: "700" },
-  group: { gap: 10 },
-  input: { borderWidth: 1, borderColor: "#69796e", borderRadius: 8, padding: 12 },
-});

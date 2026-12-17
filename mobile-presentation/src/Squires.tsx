@@ -1,7 +1,12 @@
 import { type ListUsersPage, type Order, orderSchema, userSchema } from "@app/domain";
 import { clientFor, forgetSession, type Session, startOathSync } from "@app/mobile-device";
 import { type ReactElement, useEffect, useRef, useState } from "react";
-import { Button, Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
+
+import { Button } from "./genericComponents/button.tsx";
+import { ChoiceChip } from "./genericComponents/choiceChip.tsx";
+import { SectionHeading } from "./genericComponents/sectionHeading.tsx";
+import { TextField } from "./genericComponents/textField.tsx";
 
 function Roll({ session, revision }: Readonly<{ session: Session; revision: number }>): ReactElement {
   const [page, setPage] = useState(1);
@@ -33,42 +38,58 @@ function Roll({ session, revision }: Readonly<{ session: Session; revision: numb
   }, [session, page, revision, retry]);
 
   return (
-    <View style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 28 }}>
-        Squire roll
-      </Text>
-      {message !== "" && <Text>{message}</Text>}
+    <View className="gap-4">
+      <SectionHeading eyebrow="The sworn" title="Squire roll" />
+      {message !== "" && <Text className="text-center font-body text-lg text-muted-foreground">{message}</Text>}
       {result?.items.map((row) => (
-        <Text key={row.id}>
-          {row.name} · {row.age}
-          {row.order !== undefined ? " · " + row.order : ""}
-        </Text>
+        <View key={row.id} className="flex-row items-center gap-4 rounded-xl border border-border bg-card px-4 py-3">
+          <View className="size-10 items-center justify-center rounded-full border border-primary bg-primary/20">
+            <Text className="font-display text-lg text-card-foreground">{row.name.slice(0, 1)}</Text>
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text numberOfLines={1} className="font-display text-lg text-card-foreground">
+              {row.name} · {row.age}
+            </Text>
+            {row.order !== undefined && <Text className="font-body text-sm tracking-widest text-muted-foreground uppercase">{row.order}</Text>}
+          </View>
+        </View>
       ))}
       <Button
-        title="Refresh roll"
+        variant="ghost"
+        label="Refresh roll"
         onPress={() => {
           setRetry((n) => n + 1);
         }}
       />
-      <Text>Page {page}</Text>
-      <Button
-        title="Previous page"
-        disabled={page === 1}
-        onPress={() => {
-          setResult(undefined);
-          setMessage("Loading roll…");
-          setPage((n) => n - 1);
-        }}
-      />
-      <Button
-        title="Next page"
-        disabled={result?.hasNextPage !== true}
-        onPress={() => {
-          setResult(undefined);
-          setMessage("Loading roll…");
-          setPage((n) => n + 1);
-        }}
-      />
+      <View className="flex-row items-center gap-3">
+        <View className="flex-1">
+          <Button
+            variant="secondary"
+            label="Previous"
+            accessibilityLabel="Previous page"
+            disabled={page === 1}
+            onPress={() => {
+              setResult(undefined);
+              setMessage("Loading roll…");
+              setPage((n) => n - 1);
+            }}
+          />
+        </View>
+        <Text className="font-display text-sm text-muted-foreground">Page {page}</Text>
+        <View className="flex-1">
+          <Button
+            variant="secondary"
+            label="Next"
+            accessibilityLabel="Next page"
+            disabled={result?.hasNextPage !== true}
+            onPress={() => {
+              setResult(undefined);
+              setMessage("Loading roll…");
+              setPage((n) => n + 1);
+            }}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -162,9 +183,10 @@ export function Squires({ session, onSignOut }: Readonly<{ session: Session; onS
   }
 
   return (
-    <View style={{ gap: 14 }}>
+    <View className="gap-8">
       <Button
-        title={screen === "roll" ? "Swear an oath" : "View squire roll"}
+        variant="secondary"
+        label={screen === "roll" ? "Swear an oath" : "View squire roll"}
         onPress={() => {
           setScreen(screen === "roll" ? "oath" : "roll");
         }}
@@ -172,36 +194,33 @@ export function Squires({ session, onSignOut }: Readonly<{ session: Session; onS
       {screen === "roll" ? (
         <Roll session={session} revision={revision} />
       ) : (
-        <View style={{ gap: 10 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 28 }}>
-            Swear an oath
-          </Text>
-          <Text>Name</Text>
-          <TextInput accessibilityLabel="Squire name" style={{ borderWidth: 1, padding: 10 }} value={name} onChangeText={setName} />
-          <Text>Age</Text>
-          <TextInput
-            accessibilityLabel="Squire age"
-            style={{ borderWidth: 1, padding: 10 }}
-            keyboardType="number-pad"
-            value={age}
-            onChangeText={setAge}
-          />
-          <Text>Order (optional)</Text>
-          {orderSchema.options.map((option) => (
-            <Button
-              key={option}
-              title={order === option ? "✓ " + option : option}
-              onPress={() => {
-                setOrder(order === option ? undefined : option);
-              }}
-            />
-          ))}
-          <Button title="Submit oath" disabled={isBusy} onPress={() => void submit()} />
+        <View className="gap-4">
+          <SectionHeading eyebrow="Join an order" title="Swear an oath" />
+          <TextField label="Name" accessibilityLabel="Squire name" value={name} onChangeText={setName} />
+          <TextField label="Age" accessibilityLabel="Squire age" keyboardType="number-pad" value={age} onChangeText={setAge} />
+          <Text className="px-5 font-display text-xs tracking-widest text-muted-foreground uppercase">Order (optional)</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {orderSchema.options.map((option) => (
+              <ChoiceChip
+                key={option}
+                label={option}
+                isSelected={order === option}
+                onPress={() => {
+                  setOrder(order === option ? undefined : option);
+                }}
+              />
+            ))}
+          </View>
+          <Button label="Submit oath" disabled={isBusy} onPress={() => void submit()} />
         </View>
       )}
-      <Text accessibilityRole="alert">{message}</Text>
-      {count > 0 && <Text>Pending oaths on this device: {count}</Text>}
-      <Button title="Sign out" disabled={isBusy} onPress={() => void signOut()} />
+      <View className="gap-2">
+        <Text accessibilityRole="alert" className="text-center font-body text-base text-foreground">
+          {message}
+        </Text>
+        {count > 0 && <Text className="text-center font-body text-base text-warning">Pending oaths on this device: {count}</Text>}
+      </View>
+      <Button variant="ghost" label="Sign out" disabled={isBusy} onPress={() => void signOut()} />
     </View>
   );
 }

@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "uniwind";
+
+@theme {
+  --font-display: Cinzel_600SemiBold;
+  --font-title: CinzelDecorative_700Bold;
+  --font-body: CormorantGaramond_500Medium;
+}
+
+@layer theme {
+  :root {
+    @variant dark {
+      --color-background: oklch(12.9% 0.042 264.695);
+      --color-foreground: oklch(98.4% 0.003 247.858);
+      --color-card: oklch(20.8% 0.042 265.755);
+      --color-card-foreground: oklch(98.4% 0.003 247.858);
+      --color-muted: oklch(27.9% 0.041 260.031);
+      --color-muted-foreground: oklch(70.4% 0.04 256.788);
+      --color-primary: oklch(62.3% 0.214 259.815);
+      --color-primary-foreground: oklch(12.9% 0.042 264.695);
+      --color-secondary: oklch(27.9% 0.041 260.031);
+      --color-secondary-foreground: oklch(96.8% 0.007 247.896);
+      --color-accent: oklch(85.2% 0.199 91.936);
+      --color-accent-foreground: oklch(12.9% 0.042 264.695);
+      --color-danger: oklch(63.7% 0.237 25.331);
+      --color-danger-foreground: #ffffff;
+      --color-success: oklch(72.3% 0.219 149.579);
+      --color-success-foreground: oklch(12.9% 0.042 264.695);
+      --color-warning: oklch(75% 0.183 55.934);
+      --color-warning-foreground: oklch(12.9% 0.042 264.695);
+      --color-info: oklch(62.3% 0.214 259.815);
+      --color-info-foreground: oklch(12.9% 0.042 264.695);
+      --color-border: oklch(37.2% 0.044 257.287);
+      --color-input: oklch(37.2% 0.044 257.287);
+      --color-ring: oklch(70.7% 0.165 254.624);
+    }
+
+    @variant light {
+      --color-background: #ffffff;
+      --color-foreground: oklch(20.8% 0.042 265.755);
+      --color-card: #ffffff;
+      --color-card-foreground: oklch(20.8% 0.042 265.755);
+      --color-muted: oklch(96.8% 0.007 247.896);
+      --color-muted-foreground: oklch(44.6% 0.043 257.281);
+      --color-primary: oklch(54.6% 0.245 262.881);
+      --color-primary-foreground: #ffffff;
+      --color-secondary: oklch(96.8% 0.007 247.896);
+      --color-secondary-foreground: oklch(20.8% 0.042 265.755);
+      --color-accent: oklch(85.2% 0.199 91.936);
+      --color-accent-foreground: oklch(12.9% 0.042 264.695);
+      --color-danger: oklch(57.7% 0.245 27.325);
+      --color-danger-foreground: #ffffff;
+      --color-success: oklch(62.7% 0.194 149.214);
+      --color-success-foreground: #ffffff;
+      --color-warning: oklch(70.5% 0.213 47.604);
+      --color-warning-foreground: oklch(12.9% 0.042 264.695);
+      --color-info: oklch(54.6% 0.245 262.881);
+      --color-info-foreground: #ffffff;
+      --color-border: oklch(92.9% 0.013 255.508);
+      --color-input: oklch(86.9% 0.022 252.894);
+      --color-ring: oklch(62.3% 0.214 259.815);
+    }
+  }
+}
