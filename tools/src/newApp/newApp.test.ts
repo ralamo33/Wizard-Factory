@@ -14,7 +14,7 @@ after(() => {
   rmSync(tempDir, { recursive: true, force: true });
 });
 
-const mobilePaths = ["mobile-presentation", "mobile-device"];
+const mobilePaths = ["mobile-presentation", "mobile-device", ".github/workflows/mobile-build.yml"];
 const webPaths = ["web", "Dockerfile.web", "docker"];
 
 type Case = Readonly<{ platform: Platform; removed: readonly string[]; kept: readonly string[]; stale: RegExp; staleIn: readonly string[] }>;
@@ -111,7 +111,7 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
       const easJson = read("mobile-presentation/eas.json");
 
       assert.equal(easJson.match(/"EXPO_PUBLIC_API_URL": "https:\/\/api\.acme\.dev"/g)?.length, 3);
-      assert.doesNotMatch(easJson, /wizardapi/);
+      assert.doesNotMatch(easJson, /wizardapi|ascAppId/);
     }
 
     execFileSync("pnpm", ["install"], { cwd: targetDir, stdio: "inherit" });
