@@ -14,7 +14,7 @@
     {
       "from": { "path": "^service/src/([^/]+)/" },
       "to": {
-        "path": "^(service/src/$1/|service/src/[^/]+/index\\.ts$|store/src/$1/index\\.ts$|store/src/shared/(index|systemTransaction)\\.ts$|domain/src/)"
+        "path": "^(service/src/$1/|service/src/shared/index\\.ts$|store/src/$1/index\\.ts$|store/src/shared/(index|systemTransaction)\\.ts$|domain/src/)"
       }
     },
     { "from": { "path": "^service/src/index\\.ts$" }, "to": { "path": "^service/src/[^/]+/index\\.ts$" } },
@@ -129,11 +129,11 @@
       "to": { "path": "^(domain|store|service)/src/[^/]+/[^/]+/" }
     },
     {
-      "name": "service-context-public-api-only",
-      "comment": "Contexts reach each other only through the other context's index.ts.",
+      "name": "service-contexts-isolated",
+      "comment": "transactionSealed opens a new transaction per call, so a use case calling another context's use case would not be atomic.",
       "severity": "error",
       "from": { "path": "^service/src/([^/]+)/" },
-      "to": { "path": "^service/src/[^/]+/(?!index\\.ts$)", "pathNot": "^service/src/$1/" }
+      "to": { "path": "^service/src/[^/]+/", "pathNot": "^service/src/($1/|shared/index\\.ts$)" }
     },
     {
       "name": "service-root-reexports-context-index-only",
