@@ -104,6 +104,178 @@ const functionExports = createRule<FunctionExportsOptions, "notFunction">({
   },
 });
 
+const resultParts = (checker: ts.TypeChecker, type: ts.Type): readonly ts.Type[] => {
+  const awaited = checker.getAwaitedType(type) ?? type;
+
+  return awaited.isUnion() ? awaited.types : [awaited];
+};
+
+const resultTag = (checker: ts.TypeChecker, part: ts.Type): string | undefined => {
+  const tag = part.getProperty("type");
+  const tagType = tag === undefined ? undefined : checker.getTypeOfSymbol(tag);
+
+  return tagType?.isStringLiteral() === true ? tagType.value : undefined;
+};
+
+const isResult = (checker: ts.TypeChecker, type: ts.Type): boolean =>
+  resultParts(checker, type).every((part) => ["Success", "Failure"].includes(resultTag(checker, part) ?? ""));
+
+const isResultOf = (checker: ts.TypeChecker, type: ts.Type, self: ts.Type): boolean => {
+  const parts = resultParts(checker, type);
+  const successes = parts.filter((part) => resultTag(checker, part) === "Success");
+
+  return (
+    checker.getAwaitedType(type) === type &&
+    isResult(checker, type) &&
+    successes.length > 0 &&
+    successes.every((part) => {
+      const value = part.getProperty("value");
+
+      return value !== undefined && checker.getTypeOfSymbol(value) === self;
+    })
+  );
+};
+
+const callSignaturesOf = (checker: ts.TypeChecker, symbol: ts.Symbol): readonly ts.Signature[] =>
+  isValue(symbol) ? checker.getTypeOfSymbol(symbol).getCallSignatures() : [];
+
+const resultExports = createRule({
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: { notResult: "`{{name}}` must return a byethrow Result or ResultAsync." },
+    defaultOptions: [],
+  },
+  create(context) {
+    const services = ESLintUtils.getParserServices(context);
+    const checker = services.program.getTypeChecker();
+
+    return {
+      Program(program): void {
+        exportsOf(services, program)
+          .filter(
+            ({ symbol }) => !callSignaturesOf(checker, symbol).every((signature) => isResult(checker, checker.getReturnTypeOfSignature(signature))),
+          )
+          .forEach(({ name, node }) => {
+            context.report({ node, messageId: "notResult", data: { name } });
+          });
+      },
+    };
+  },
+});
+
+const viewerTypeName = "Viewer";
+const viewerModule = "/domain/src/";
+
+const isViewerAnnotation = (checker: ts.TypeChecker, parameter: ts.Symbol | undefined): boolean => {
+  const declaration = parameter?.valueDeclaration;
+
+  if (declaration === undefined || !ts.isParameter(declaration) || declaration.type === undefined || !ts.isTypeReferenceNode(declaration.type)) {
+    return false;
+  }
+
+  const referenced = checker.getSymbolAtLocation(declaration.type.typeName);
+  const target = referenced === undefined || (referenced.flags & ts.SymbolFlags.Alias) === 0 ? referenced : checker.getAliasedSymbol(referenced);
+
+  return (
+    target?.getName() === viewerTypeName &&
+    (target.declarations ?? []).some((targetDeclaration) => targetDeclaration.getSourceFile().fileName.includes(viewerModule))
+  );
+};
+
+const viewerFirst = createRule({
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: { notViewerFirst: "`{{name}}` must take `viewer: Viewer` (from @app/domain) as its first parameter." },
+    defaultOptions: [],
+  },
+  create(context) {
+    const services = ESLintUtils.getParserServices(context);
+    const checker = services.program.getTypeChecker();
+
+    return {
+      Program(program): void {
+        exportsOf(services, program)
+          .filter(({ symbol }) => !callSignaturesOf(checker, symbol).every((signature) => isViewerAnnotation(checker, signature.getParameters()[0])))
+          .forEach(({ name, node }) => {
+            context.report({ node, messageId: "notViewerFirst", data: { name } });
+          });
+      },
+    };
+  },
+});
+
+const pascalCase = (name: string): string => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+
+const isPublicInstanceMember = (member: TSESTree.ClassElement): member is TSESTree.MethodDefinition =>
+  member.type === AstNodeTypes.MethodDefinition &&
+  !member.static &&
+  member.kind !== "constructor" &&
+  member.key.type !== AstNodeTypes.PrivateIdentifier;
+
+const isStateGetter = (member: TSESTree.MethodDefinition): boolean =>
+  member.kind === "get" && member.key.type === AstNodeTypes.Identifier && member.key.name === "state";
+
+const aggregateShape = createRule({
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      oneClass: "An aggregate file exports exactly one class, named `{{name}}` after the file, and no other value; types may be exported.",
+      notMutation: "A public aggregate method returns Result<{{name}}, E> with a new instance; `state` is the only getter.",
+    },
+    defaultOptions: [],
+  },
+  create(context) {
+    const services = ESLintUtils.getParserServices(context);
+    const checker = services.program.getTypeChecker();
+    const fileName = context.filename.split(/[/\\]/u).at(-1) ?? "";
+    const className = pascalCase(fileName.replace(/\.ts$/u, ""));
+
+    return {
+      Program(program): void {
+        const exported = exportsOf(services, program).filter(({ symbol }) => isValue(symbol));
+        const classes = program.body.flatMap((statement) => {
+          const declaration = statement.type === AstNodeTypes.ExportNamedDeclaration ? statement.declaration : statement;
+
+          return declaration?.type === AstNodeTypes.ClassDeclaration ? [declaration] : [];
+        });
+        const [only] = exported;
+        const isOneClass =
+          exported.length === 1 &&
+          classes.length === 1 &&
+          only?.name === className &&
+          (only.symbol.flags & ts.SymbolFlags.Class) !== 0 &&
+          classes[0]?.id?.name === className;
+
+        if (!isOneClass) {
+          context.report({ node: only?.node ?? program, messageId: "oneClass", data: { name: className } });
+
+          return;
+        }
+
+        const self = checker.getDeclaredTypeOfSymbol(only.symbol);
+
+        classes[0]?.body.body
+          .filter(isPublicInstanceMember)
+          .filter((member) => {
+            if (member.kind !== "method") {
+              return !isStateGetter(member);
+            }
+
+            const signature = checker.getSignatureFromDeclaration(services.esTreeNodeToTSNodeMap.get(member));
+
+            return signature === undefined || !isResultOf(checker, checker.getReturnTypeOfSignature(signature), self);
+          })
+          .forEach((member) => {
+            context.report({ node: member, messageId: "notMutation", data: { name: className } });
+          });
+      },
+    };
+  },
+});
+
 const paletteHues =
   "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
 const paletteColor = `(?:(?:${paletteHues})-(?:50|[1-9]00|950)|white|black)`;
@@ -287,6 +459,9 @@ export const exportRules = {
   rules: {
     "schema-exports": schemaExports,
     "function-exports": functionExports,
+    "result-exports": resultExports,
+    "viewer-first": viewerFirst,
+    "aggregate-shape": aggregateShape,
     "semantic-colors": semanticColors,
     "motion-tokens": motionTokens,
   },
