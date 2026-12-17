@@ -6,7 +6,8 @@ on:
   pull_request:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Keyed by sha on main so a newer push never cancels an in-flight railway-apply.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -30,6 +31,8 @@ jobs:
       DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres
       AUTH_DATABASE_PASSWORD: ci-auth-user
       AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres
+      JOBS_DATABASE_PASSWORD: ci-jobs-user
+      JOBS_DATABASE_URL: postgresql://jobs_user:ci-jobs-user@127.0.0.1:55322/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -78,6 +81,8 @@ jobs:
       DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres
       AUTH_DATABASE_PASSWORD: ci-auth-user
       AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres
+      JOBS_DATABASE_PASSWORD: ci-jobs-user
+      JOBS_DATABASE_URL: postgresql://jobs_user:ci-jobs-user@127.0.0.1:55322/postgres
       BETTER_AUTH_SECRET: ci-only-better-auth-secret-for-the-throwaway-db
       BETTER_AUTH_URL: http://localhost:3100
       E2E_USER_EMAIL: e2e@example.com
@@ -119,3 +124,43 @@ jobs:
       - run: pnpm --filter @app/auth exec drizzle-kit generate
       - run: git add --intent-to-add store/drizzle auth/drizzle
       - run: git diff --exit-code --stat store/drizzle auth/drizzle
+
+  railway-plan:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: read
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - if: env.RAILWAY_TOKEN == ''
+        run: echo "::notice::RAILWAY_TOKEN secret is not set; skipping Railway config plan."
+      - if: env.RAILWAY_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.RAILWAY_TOKEN != ''
+        uses: railwayapp/config@v1
+        with:
+          command: plan
+          railway-token: ${{ env.RAILWAY_TOKEN }}
+          package-manager: pnpm
+
+  railway-apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, gitleaks, e2e, migrations]
+    runs-on: ubuntu-latest
+    environment: prod
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: railwayapp/config@v1
+        with:
+          command: apply
+          railway-token: ${{ secrets.RAILWAY_TOKEN }}
+          package-manager: pnpm
+          confirm-destructive: false
