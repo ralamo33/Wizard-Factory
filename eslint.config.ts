@@ -68,6 +68,35 @@ const serviceSyntax = [
   { selector: "ExportAllDeclaration[source.value=/^@app.store/]", message: storeReexportMessage },
 ];
 
+const classSyntax = [
+  { selector: "ClassDeclaration, ClassExpression", message: "Classes are banned in service except the one aggregate class in <entity>Aggregate.ts." },
+];
+
+const aggregateSyntax = [
+  { selector: "ClassExpression", message: "An aggregate is a class declaration." },
+  { selector: "ClassDeclaration[superClass]", message: "An aggregate never extends another class." },
+  {
+    selector: "MethodDefinition[kind='constructor'][accessibility!='private']",
+    message: "An aggregate's constructor is private; build it through a static factory.",
+  },
+  { selector: "TSParameterProperty", message: "An aggregate holds its state in readonly #private fields, not constructor parameter properties." },
+  { selector: "PropertyDefinition:not([key.type='PrivateIdentifier'])", message: "An aggregate's fields are #private." },
+  { selector: "PropertyDefinition[readonly!=true]", message: "An aggregate's fields are readonly; a mutation returns a new instance." },
+  { selector: "MethodDefinition[kind='set']", message: "An aggregate has no setters; a mutation returns a new instance." },
+  {
+    selector: "MethodDefinition[kind!='constructor'][accessibility]",
+    message: "Use #private members instead of TypeScript accessibility modifiers.",
+  },
+  {
+    selector: "MethodDefinition[value.async=true]",
+    message: "An aggregate decides synchronously; loading and saving belong in the application service.",
+  },
+  { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: "Pass the current time in as an argument." },
+  { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: "Pass the current time in as an argument." },
+  { selector: "CallExpression[callee.name='Date']", message: "Pass the current time in as an argument." },
+  { selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']", message: "Pass randomness in as an argument." },
+];
+
 const contextIndexSyntax = [
   { selector: "ExportAllDeclaration", message: "A context index re-exports each function by name; export * is banned." },
   {
@@ -253,13 +282,42 @@ export default defineConfig(
     files: ["service/src/**/*.ts"],
     rules: {
       "arch/function-exports": "error",
-      "no-restricted-syntax": ["error", ...serviceSyntax],
+      "no-restricted-syntax": ["error", ...serviceSyntax, ...classSyntax],
+      "@typescript-eslint/prefer-readonly-parameter-types": [
+        "error",
+        { ignoreInferredTypes: true, allow: drizzleTypes, treatMethodsAsReadonly: true },
+      ],
+    },
+  },
+  {
+    files: ["service/src/**/*.ts"],
+    ignores: ["service/src/*/*ApplicationService.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@app/store", "@app/store/*"], message: "Only <entity>ApplicationService.ts reaches the store." }] },
+      ],
     },
   },
   {
     files: ["service/src/*/index.ts"],
     rules: {
-      "no-restricted-syntax": ["error", ...serviceSyntax, ...contextIndexSyntax],
+      "no-restricted-syntax": ["error", ...serviceSyntax, ...classSyntax, ...contextIndexSyntax],
+    },
+  },
+  {
+    files: ["service/src/*/*ApplicationService.ts"],
+    rules: {
+      "arch/result-exports": "error",
+      "arch/viewer-first": "error",
+    },
+  },
+  {
+    files: ["service/src/*/*Aggregate.ts"],
+    rules: {
+      "arch/function-exports": "off",
+      "arch/aggregate-shape": "error",
+      "no-restricted-syntax": ["error", ...serviceSyntax, ...aggregateSyntax],
     },
   },
   {
