@@ -44,7 +44,7 @@ Copy `.env-docker.example` to `.env-docker` and fill in the values, then:
 docker compose --env-file .env-docker up --build
 ```
 
-Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`, then `db:migrate` and `db:setup` in `auth`). Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables.
+Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`, then `db:migrate` and `db:setup` in `auth`). Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables. Scheduled jobs connect as `jobs_user` (`JOBS_DATABASE_URL`, password `JOBS_DATABASE_PASSWORD`), which bypasses row level security on the tables granted to it but cannot change the schema.
 
 For e2e, `pnpm --filter @app/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.
 

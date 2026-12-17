@@ -31,6 +31,8 @@ jobs:
       DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres
       AUTH_DATABASE_PASSWORD: ci-auth-user
       AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres
+      JOBS_DATABASE_PASSWORD: ci-jobs-user
+      JOBS_DATABASE_URL: postgresql://jobs_user:ci-jobs-user@127.0.0.1:55322/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -79,6 +81,8 @@ jobs:
       DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres
       AUTH_DATABASE_PASSWORD: ci-auth-user
       AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres
+      JOBS_DATABASE_PASSWORD: ci-jobs-user
+      JOBS_DATABASE_URL: postgresql://jobs_user:ci-jobs-user@127.0.0.1:55322/postgres
       BETTER_AUTH_SECRET: ci-only-better-auth-secret-for-the-throwaway-db
       BETTER_AUTH_URL: http://localhost:3100
       E2E_USER_EMAIL: e2e@example.com

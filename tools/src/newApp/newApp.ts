@@ -17,7 +17,7 @@ type Step = Readonly<{ command: string; args: readonly string[]; input?: Secret 
 type DomainTarget = Readonly<{ host: string; service: string; port: string }>;
 
 const sourceRepo = join(import.meta.dirname, "..", "..", "..");
-const secretNames = ["DATABASE_PASSWORD", "AUTH_DATABASE_PASSWORD", "BETTER_AUTH_SECRET"];
+const secretNames = ["DATABASE_PASSWORD", "AUTH_DATABASE_PASSWORD", "JOBS_DATABASE_PASSWORD", "BETTER_AUTH_SECRET"];
 const cloudflareToken = process.env["CLOUDFLARE_API_TOKEN"] ?? "";
 
 const { values: flags } = parseArgs({
