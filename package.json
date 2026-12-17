@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc && pnpm -r --no-bail exec tsc",
     "prepare": "husky",
-    "lint": "eslint --cache .",
+    "lint": "NODE_OPTIONS=--max-old-space-size=4096 eslint --cache .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "depcruise --config .dependency-cruiser.json auth/src domain/src store/src service/src trpc/src web/src mobile-device/src mobile-presentation/src",

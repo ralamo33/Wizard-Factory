@@ -15,6 +15,7 @@ peerDependencyRules:
   allowedVersions:
     eslint-plugin-jsx-a11y>eslint: "10"
     eslint-plugin-react>eslint: "10"
+    react-dom>react: "19.3.0"
 
 catalog:
   "@trpc/server": ^11.23.0

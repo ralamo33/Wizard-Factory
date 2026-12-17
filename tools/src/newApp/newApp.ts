@@ -8,7 +8,7 @@ import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 
 import { ensureRecords, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
-import { copyApp } from "./copyApp.ts";
+import { copyApp, type Platform } from "./copyApp.ts";
 
 type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
 
@@ -23,6 +23,7 @@ const cloudflareToken = process.env["CLOUDFLARE_API_TOKEN"] ?? "";
 const { values: flags } = parseArgs({
   options: {
     name: { type: "string" },
+    platform: { type: "string" },
     domain: { type: "string" },
     web: { type: "string" },
     api: { type: "string" },
@@ -55,6 +56,16 @@ const isSlug = (value: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value
 const isDomain = (value: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$/.test(value);
 const isOwner = (value: string): boolean => /^[A-Za-z0-9-]+$/.test(value);
 const isVisibility = (value: string): boolean => value === "private" || value === "public";
+
+const platformChoices: ReadonlyMap<string, Platform> = new Map([
+  ["1", "web"],
+  ["2", "mobile"],
+  ["3", "both"],
+  ["web", "web"],
+  ["mobile", "mobile"],
+  ["both", "both"],
+]);
+const isPlatform = (value: string): boolean => platformChoices.has(value);
 
 const run = (cwd: string, { command, args, input }: Step): boolean =>
   spawnSync(command, args, { cwd, input: input?.value, stdio: [input === undefined ? "inherit" : "pipe", "inherit", "inherit"] }).status === 0;
@@ -114,7 +125,12 @@ const preflight = (): boolean => {
   return failed.length === 0 && cloudflareToken !== "";
 };
 
-const verifySteps: readonly Step[] = ["install", "lint", "typecheck"].map((script) => ({ command: "pnpm", args: [script] }));
+const verifySteps: readonly Step[] = [
+  ...["install", "lint", "typecheck"].map((script) => ({ command: "pnpm", args: [script] })),
+  { command: "git", args: ["init", "--quiet", "--initial-branch", "main"] },
+  { command: "git", args: ["add", "--all"] },
+  { command: "git", args: ["commit", "--quiet", "--message", "Initial commit"] },
+];
 
 const deploySteps = (name: string, owner: string, isPublic: boolean, targetDir: string): readonly Step[] => [
   { command: "gh", args: ["repo", "create", `${owner}/${name}`, isPublic ? "--public" : "--private", "--source", targetDir, "--push"] },
@@ -194,12 +210,12 @@ const main = async (): Promise<number> => {
     return 1;
   }
 
+  const platform = platformChoices.get(await ask(flags.platform, "Platform: 1) web 2) mobile 3) both", "", isPlatform)) ?? "both";
   const parent = await ask(flags.domain, "Parent domain, e.g. ralamo.app", "", isDomain);
-  const web = await ask(flags.web, "Web subdomain", "", isSlug);
+  const webHost = platform === "mobile" ? undefined : `${await ask(flags.web, "Web subdomain", "", isSlug)}.${parent}`;
   const api = await ask(flags.api, "API subdomain", "api", isSlug);
   const owner = await ask(flags.owner, "GitHub owner", output("gh", ["api", "user", "--jq", ".login"]), isOwner);
   const isPublic = (await ask(flags.visibility, "Visibility, private or public", "private", isVisibility)) === "public";
-  const webHost = `${web}.${parent}`;
   const apiHost = `${api}.${parent}`;
   const zone = await resolveZone(cloudflareToken, parent);
 
@@ -211,7 +227,7 @@ const main = async (): Promise<number> => {
 
   report(`Cloudflare zone: ${zone.value.name}`);
 
-  const missing = copyApp({ name, owner, webHost, apiHost }, sourceRepo, targetDir);
+  const missing = copyApp({ name, owner, platform, webHost, apiHost }, sourceRepo, targetDir);
 
   if (missing.length > 0) {
     report(`The template drifted; ${targetDir} is half-renamed. Expected strings not found:`);
@@ -231,7 +247,7 @@ const main = async (): Promise<number> => {
   const repo = `${owner}/${name}`;
   const steps = deploySteps(name, owner, isPublic, targetDir);
   const domains: readonly DomainTarget[] = [
-    { host: webHost, service: "web", port: "8080" },
+    ...(webHost === undefined ? [] : [{ host: webHost, service: "web", port: "8080" }]),
     { host: apiHost, service: "api", port: "3000" },
   ];
 
@@ -240,7 +256,9 @@ const main = async (): Promise<number> => {
     [...steps, ...railwayTokenSteps(repo, ""), ...domains.map(domainStep)].forEach((step) => {
       report(`  ${formatStep(step)}`);
     });
-    report(`Then it would create the DNS records Railway returns for ${webHost} and ${apiHost} in Cloudflare zone ${zone.value.name}.`);
+    report(
+      `Then it would create the DNS records Railway returns for ${domains.map(({ host }) => host).join(" and ")} in Cloudflare zone ${zone.value.name}.`,
+    );
 
     return 0;
   }
