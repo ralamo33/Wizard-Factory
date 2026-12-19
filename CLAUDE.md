@@ -16,6 +16,8 @@ This is a monorepo with strict linting and module boundaries.
 
 Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`, `trpc`, `web`. The `arch/*` rules live in `exportRules.ts`.
 
+Every `CLAUDE.md` has a sibling `AGENTS.md` that is a relative symlink to it (`ln -s CLAUDE.md AGENTS.md`), so non-Claude agents read the same rules. Edit only `CLAUDE.md`; when adding a new one, add its `AGENTS.md` symlink in the same change.
+
 ## Module boundaries
 
 `web → trpc → service → store` and `trpc → auth`; every package may import `domain`. `web` may only `import type` from `auth`.
