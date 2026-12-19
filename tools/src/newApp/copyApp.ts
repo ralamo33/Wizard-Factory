@@ -9,7 +9,7 @@ type AppInputs = Readonly<{ name: string; owner: string; platform: Platform; web
 type Edit = Readonly<{ file: string; from: string; to: string }>;
 
 const removedPaths = ["tools/src/newApp", ".github/workflows/mobile-recording.yml"];
-const mobilePaths = ["mobile-presentation", "mobile-device"];
+const mobilePaths = ["mobile-presentation", "mobile-device", ".github/workflows/mobile-build.yml"];
 const webPaths = ["web", "Dockerfile.web", "docker"];
 
 const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", "syncAfterSignIn.yaml", "run.sh"].map(
@@ -37,7 +37,7 @@ const commonEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => [
       "pnpm new-app            # add --dry-run to stop before creating the GitHub repo and Railway project",
       "```",
       "",
-      "It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets and custom domains, and creates the domains' DNS records in Cloudflare.",
+      "It asks for the app name, parent domain, web and API subdomains, GitHub owner and repo visibility, copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets, asks for a Railway project token and stores it as `RAILWAY_TOKEN` in the repo's `prod` GitHub environment, then adds the custom domains and creates their DNS records in Cloudflare.",
       "",
       "It requires `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Zone → DNS → Edit on the parent domain's zone; add `export CLOUDFLARE_API_TOKEN=...` to `~/.bashrc`.",
       "",
@@ -60,6 +60,7 @@ const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
     easApiUrl,
     easApiUrl,
     easApiUrl,
+    { file: "mobile-presentation/eas.json", from: '"production": { "ios": { "ascAppId": "6846942468" } }', to: '"production": {}' },
     { file: "mobile-presentation/app.json", from: '"name": "Wizard Factory"', to: `"name": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"slug": "wizard-factory"', to: `"slug": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"bundleIdentifier": "com.wizardfactory.mobile"', to: `"bundleIdentifier": "${bundleId}"` },
@@ -69,7 +70,7 @@ const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
 
 const withoutMobileEdits: readonly Edit[] = [
   { file: "pnpm-workspace.yaml", from: "  - mobile-device\n  - mobile-presentation\n", to: "" },
-  { file: "knip.json", from: '"mobile-presentation/src/genericComponents/**", ', to: "" },
+  { file: "knip.json", from: ', "mobile-presentation/src/genericComponents/**"', to: "" },
   { file: "package.json", from: " mobile-device/src mobile-presentation/src", to: "" },
   { file: ".gitignore", from: "\n.expo/\n.env.e2e\nmobile-presentation/ios/\n", to: "" },
   { file: "tools/src/checkTsconfigs.ts", from: 'new Set(["web", "mobile-device", "mobile-presentation"])', to: 'new Set(["web"])' },
@@ -193,6 +194,8 @@ const withoutWebEdits: readonly Edit[] = [
       "      DATABASE_URL: postgresql://app_user:ci-app-user@127.0.0.1:55322/postgres",
       "      AUTH_DATABASE_PASSWORD: ci-auth-user",
       "      AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@127.0.0.1:55322/postgres",
+      "      JOBS_DATABASE_PASSWORD: ci-jobs-user",
+      "      JOBS_DATABASE_URL: postgresql://jobs_user:ci-jobs-user@127.0.0.1:55322/postgres",
       "      BETTER_AUTH_SECRET: ci-only-better-auth-secret-for-the-throwaway-db",
       "      BETTER_AUTH_URL: http://localhost:3100",
       "      E2E_USER_EMAIL: e2e@example.com",
@@ -224,6 +227,7 @@ const withoutWebEdits: readonly Edit[] = [
     ].join("\n"),
     to: "",
   },
+  { file: ".github/workflows/ci.yml", from: "needs: [check, gitleaks, e2e, migrations]", to: "needs: [check, gitleaks, migrations]" },
   { file: "README.md", from: "| `web`     | Vite + React 19 + TanStack Router/Query + Tailwind frontend |\n", to: "" },
   {
     file: "README.md",

@@ -14,7 +14,7 @@
     {
       "from": { "path": "^service/src/([^/]+)/" },
       "to": {
-        "path": "^(service/src/$1/|service/src/shared/index\\.ts$|store/src/$1/index\\.ts$|store/src/shared/index\\.ts$|domain/src/)"
+        "path": "^(service/src/$1/|service/src/shared/index\\.ts$|store/src/$1/index\\.ts$|store/src/shared/(index|systemTransaction)\\.ts$|domain/src/)"
       }
     },
     { "from": { "path": "^service/src/index\\.ts$" }, "to": { "path": "^service/src/[^/]+/index\\.ts$" } },
@@ -52,6 +52,20 @@
       "to": { "path": "^store/" }
     },
     {
+      "name": "system-transaction-only-from-system-services",
+      "comment": "asSystem bypasses row level security, so only *SystemService.ts files in service may open one.",
+      "severity": "error",
+      "from": { "path": "^service/", "pathNot": "^service/src/[^/]+/[^/]+SystemService\\.ts$" },
+      "to": { "path": "^store/src/shared/systemTransaction\\.ts$" }
+    },
+    {
+      "name": "service-system-only-from-scheduled-jobs",
+      "comment": "Privileged service functions are reached only from scheduled-jobs.",
+      "severity": "error",
+      "from": { "pathNot": "^(service|scheduled-jobs)/" },
+      "to": { "path": "^service/src/system\\.ts$" }
+    },
+    {
       "name": "service-only-from-trpc",
       "comment": "Business logic is reached only through the trpc API.",
       "severity": "error",
@@ -64,13 +78,6 @@
       "severity": "error",
       "from": { "path": "^web/src/" },
       "to": { "path": "node_modules/zod/" }
-    },
-    {
-      "name": "no-clerk",
-      "comment": "Authentication is Better Auth; Clerk is gone.",
-      "severity": "error",
-      "from": {},
-      "to": { "path": "node_modules/@clerk/" }
     },
     {
       "name": "better-auth-server-only-in-auth",

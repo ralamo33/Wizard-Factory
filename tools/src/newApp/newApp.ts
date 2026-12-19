@@ -4,17 +4,20 @@ import { existsSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 
 import { ensureRecords, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
 import { copyApp, type Platform } from "./copyApp.ts";
 
-type Step = Readonly<{ command: string; args: readonly string[]; input?: string }>;
+type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
+
+type Step = Readonly<{ command: string; args: readonly string[]; input?: Secret }>;
 
 type DomainTarget = Readonly<{ host: string; service: string; port: string }>;
 
 const sourceRepo = join(import.meta.dirname, "..", "..", "..");
-const secretNames = ["DATABASE_PASSWORD", "AUTH_DATABASE_PASSWORD", "BETTER_AUTH_SECRET"];
+const secretNames = ["DATABASE_PASSWORD", "AUTH_DATABASE_PASSWORD", "JOBS_DATABASE_PASSWORD", "BETTER_AUTH_SECRET"];
 const cloudflareToken = process.env["CLOUDFLARE_API_TOKEN"] ?? "";
 
 const { values: flags } = parseArgs({
@@ -30,7 +33,20 @@ const { values: flags } = parseArgs({
   },
 });
 
-const rl = createInterface({ input: process.stdin, output: process.stdout });
+const echo = { isMuted: false };
+
+const terminal = new Writable({
+  decodeStrings: false,
+  write: (chunk: string, _encoding: BufferEncoding, callback: () => void): void => {
+    if (!echo.isMuted) {
+      process.stdout.write(chunk);
+    }
+
+    callback();
+  },
+});
+
+const rl = createInterface({ input: process.stdin, output: terminal, terminal: process.stdout.isTTY });
 
 const report = (message: string): void => {
   process.stdout.write(`${message}\n`);
@@ -52,7 +68,7 @@ const platformChoices: ReadonlyMap<string, Platform> = new Map([
 const isPlatform = (value: string): boolean => platformChoices.has(value);
 
 const run = (cwd: string, { command, args, input }: Step): boolean =>
-  spawnSync(command, args, { cwd, input, stdio: [input === undefined ? "inherit" : "pipe", "inherit", "inherit"] }).status === 0;
+  spawnSync(command, args, { cwd, input: input?.value, stdio: [input === undefined ? "inherit" : "pipe", "inherit", "inherit"] }).status === 0;
 
 const output = (command: string, args: readonly string[]): string => spawnSync(command, args, { cwd: sourceRepo, encoding: "utf8" }).stdout.trim();
 
@@ -67,6 +83,23 @@ const ask = async (flag: string | undefined, prompt: string, fallback: string, i
   report(`"${answer}" is not a valid answer.`);
 
   return ask(undefined, prompt, fallback, isValid);
+};
+
+const askHidden = async (prompt: string): Promise<string> => {
+  process.stdout.write(`${prompt}: `);
+  echo.isMuted = true;
+  const typed = (await rl.question("")).trim();
+
+  echo.isMuted = false;
+  report("");
+
+  if (typed !== "") {
+    return typed;
+  }
+
+  report("An empty answer is not valid.");
+
+  return askHidden(prompt);
 };
 
 const preflight = (): boolean => {
@@ -103,11 +136,16 @@ const deploySteps = (name: string, owner: string, isPublic: boolean, targetDir: 
   { command: "gh", args: ["repo", "create", `${owner}/${name}`, isPublic ? "--public" : "--private", "--source", targetDir, "--push"] },
   { command: "railway", args: ["init", "--name", name] },
   { command: "railway", args: ["config", "apply", "--yes"] },
-  ...secretNames.map((key) => ({
+  ...secretNames.map((key): Step => ({
     command: "railway",
     args: ["variable", "set", key, "--stdin", "--service", "api"],
-    input: randomBytes(32).toString("hex"),
+    input: { value: randomBytes(32).toString("hex"), origin: "generated" },
   })),
+];
+
+const railwayTokenSteps = (repo: string, token: string): readonly Step[] => [
+  { command: "gh", args: ["api", "-X", "PUT", `repos/${repo}/environments/prod`] },
+  { command: "gh", args: ["secret", "set", "RAILWAY_TOKEN", "--env", "prod", "--repo", repo], input: { value: token, origin: "pasted" } },
 ];
 
 const domainStep = ({ host, service, port }: DomainTarget): Step => ({
@@ -116,7 +154,7 @@ const domainStep = ({ host, service, port }: DomainTarget): Step => ({
 });
 
 const formatStep = ({ command, args, input }: Step): string =>
-  `${command} ${args.join(" ")}${input === undefined ? "" : "  <- generated secret on stdin"}`;
+  `${command} ${args.join(" ")}${input === undefined ? "" : `  <- ${input.origin} secret on stdin`}`;
 
 const addDomain = async (targetDir: string, zone: Zone, target: DomainTarget): Promise<Outcome<readonly string[]>> => {
   const { command, args } = domainStep(target);
@@ -208,6 +246,7 @@ const main = async (): Promise<number> => {
     return 1;
   }
 
+  const repo = `${owner}/${name}`;
   const steps = deploySteps(name, owner, isPublic, targetDir);
   const domains: readonly DomainTarget[] = [
     ...(webHost === undefined ? [] : [{ host: webHost, service: "web", port: "8080" }]),
@@ -216,7 +255,7 @@ const main = async (): Promise<number> => {
 
   if (flags["dry-run"]) {
     report(`Dry run: ${targetDir} is ready. These commands would run in it:`);
-    [...steps, ...domains.map(domainStep)].forEach((step) => {
+    [...steps, ...railwayTokenSteps(repo, ""), ...domains.map(domainStep)].forEach((step) => {
       report(`  ${formatStep(step)}`);
     });
     report(
@@ -227,6 +266,17 @@ const main = async (): Promise<number> => {
   }
 
   if (!steps.every((step) => run(targetDir, step))) {
+    report("Stopped at the failed command above.");
+
+    return 1;
+  }
+
+  report(
+    `Create a Railway project token for the production environment in Railway project ${name} → Settings → Tokens (run railway open in ${targetDir}).`,
+  );
+  const token = await askHidden("Railway project token");
+
+  if (!railwayTokenSteps(repo, token).every((step) => run(targetDir, step))) {
     report("Stopped at the failed command above.");
 
     return 1;
@@ -247,9 +297,9 @@ const main = async (): Promise<number> => {
     report(`  ${line}`);
   });
   reportStatusHints(targetDir, domains);
-  report(`If deploys don't start, give the Railway GitHub app access to ${owner}/${name} (Railway dashboard or GitHub app settings).`);
+  report(`If deploys don't start, give the Railway GitHub app access to ${repo} (Railway dashboard or GitHub app settings).`);
   report(`App: ${targetDir}`);
-  report(`Repo: https://github.com/${owner}/${name}`);
+  report(`Repo: https://github.com/${repo}`);
   report(`Railway project: ${name} (run railway open in ${targetDir})`);
 
   return 0;

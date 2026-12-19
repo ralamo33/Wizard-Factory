@@ -19,6 +19,8 @@ jobs:
       DATABASE_URL: postgresql://app_user:ci-app-user@localhost:55322/postgres
       AUTH_DATABASE_PASSWORD: ci-auth-user
       AUTH_DATABASE_URL: postgresql://auth_user:ci-auth-user@localhost:55322/postgres
+      JOBS_DATABASE_PASSWORD: ci-jobs-user
+      JOBS_DATABASE_URL: postgresql://jobs_user:ci-jobs-user@localhost:55322/postgres
       BETTER_AUTH_SECRET: ci-only-better-auth-secret-for-the-throwaway-db
       E2E_ENV_FILE: /dev/null
     steps:
