@@ -34,6 +34,8 @@ const call = async (token: string, path: string, body?: unknown): Promise<Outcom
     .then((json): Outcome<unknown> => (field(json, "success") === true ? { isOk: true, value: field(json, "result") } : fail(errorMessage(json))))
     .catch((error: unknown) => fail(error instanceof Error ? error.message : "request failed"));
 
+const toZone = (zone: unknown): Zone => ({ id: text(field(zone, "id")), name: text(field(zone, "name")) });
+
 const findZone = async (token: string, candidates: readonly string[]): Promise<Outcome<Zone | undefined>> => {
   const candidate = candidates.at(0);
 
@@ -49,9 +51,15 @@ const findZone = async (token: string, candidates: readonly string[]): Promise<O
 
   const zone = items(found.value).at(0);
 
-  return zone === undefined
-    ? findZone(token, candidates.slice(1))
-    : { isOk: true, value: { id: text(field(zone, "id")), name: text(field(zone, "name")) } };
+  return zone === undefined ? findZone(token, candidates.slice(1)) : { isOk: true, value: toZone(zone) };
+};
+
+export const listZones = async (token: string): Promise<Outcome<readonly Zone[]>> => {
+  const found = await call(token, "/zones?per_page=50");
+
+  return found.isOk
+    ? { isOk: true, value: items(found.value).map(toZone) }
+    : fail(`Cloudflare zone lookup failed (check CLOUDFLARE_API_TOKEN): ${found.error}`);
 };
 
 export const resolveZone = async (token: string, parent: string): Promise<Outcome<Zone>> => {

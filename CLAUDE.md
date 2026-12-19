@@ -46,6 +46,7 @@ Name contexts after business capabilities (`identity`, `billing`, `catalog`), no
 
 - When a task is done, commit, push, and open a PR if the branch has none, then poll CI on the PR and fix what fails. GitHub is where changes get reviewed, so this is standing approval to push in this repo.
 - The full suite (`pnpm check`, `pnpm test:e2e`, gitleaks) runs only in CI. Locally, run only the targeted test or typecheck you need to know the change works.
+- Push only finished work: do everything locally first, including TDD's failing-test step and the local checks, then push once and only then wait on CI. Push again only to fix a CI failure; never push red-test or work-in-progress commits to see what CI says.
 
 ## Unused code
 

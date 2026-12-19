@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 
-import { ensureRecords, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
+import { ensureRecords, listZones, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
 import { copyApp, type Platform } from "./copyApp.ts";
 
 type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
@@ -15,6 +15,18 @@ type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
 type Step = Readonly<{ command: string; args: readonly string[]; input?: Secret }>;
 
 type DomainTarget = Readonly<{ host: string; service: string; port: string }>;
+
+type Parent = Readonly<{ domain: string; zone: Zone }>;
+
+type Deploy = Readonly<{
+  name: string;
+  targetDir: string;
+  repo: string;
+  zone: Zone;
+  domains: readonly DomainTarget[];
+  steps: readonly Step[];
+  shouldSetToken: boolean;
+}>;
 
 const sourceRepo = join(import.meta.dirname, "..", "..", "..");
 const secretNames = ["DATABASE_PASSWORD", "AUTH_DATABASE_PASSWORD", "JOBS_DATABASE_PASSWORD", "BETTER_AUTH_SECRET"];
@@ -30,6 +42,7 @@ const { values: flags } = parseArgs({
     owner: { type: "string" },
     visibility: { type: "string" },
     "dry-run": { type: "boolean", default: false },
+    resume: { type: "boolean", default: false },
   },
 });
 
@@ -102,6 +115,26 @@ const askHidden = async (prompt: string): Promise<string> => {
   return askHidden(prompt);
 };
 
+const chooseParent = async (): Promise<Outcome<Parent>> => {
+  const zones = flags.domain === undefined ? await listZones(cloudflareToken) : { isOk: true as const, value: [] };
+
+  if (!zones.isOk) {
+    return zones;
+  }
+
+  const [only, ...others] = zones.value;
+
+  if (only !== undefined && others.length === 0) {
+    return { isOk: true, value: { domain: only.name, zone: only } };
+  }
+
+  const choices = zones.value.map(({ name }) => name).join(", ");
+  const domain = await ask(flags.domain, choices === "" ? "Parent domain" : `Parent domain, one of ${choices}`, "", isDomain);
+  const zone = await resolveZone(cloudflareToken, domain);
+
+  return zone.isOk ? { isOk: true, value: { domain, zone: zone.value } } : zone;
+};
+
 const preflight = (): boolean => {
   const failed = [
     { step: { command: "gh", args: ["auth", "status"] }, login: "gh auth login" },
@@ -132,16 +165,18 @@ const verifySteps: readonly Step[] = [
   { command: "git", args: ["commit", "--quiet", "--message", "Initial commit"] },
 ];
 
-const deploySteps = (name: string, owner: string, isPublic: boolean, targetDir: string): readonly Step[] => [
+const createSteps = (name: string, owner: string, isPublic: boolean, targetDir: string): readonly Step[] => [
   { command: "gh", args: ["repo", "create", `${owner}/${name}`, isPublic ? "--public" : "--private", "--source", targetDir, "--push"] },
   { command: "railway", args: ["init", "--name", name] },
-  { command: "railway", args: ["config", "apply", "--yes"] },
-  ...secretNames.map((key): Step => ({
-    command: "railway",
-    args: ["variable", "set", key, "--stdin", "--service", "api"],
-    input: { value: randomBytes(32).toString("hex"), origin: "generated" },
-  })),
 ];
+
+const configStep: Step = { command: "railway", args: ["config", "apply", "--yes"] };
+
+const secretStep = (key: string): Step => ({
+  command: "railway",
+  args: ["variable", "set", key, "--stdin", "--service", "api"],
+  input: { value: randomBytes(32).toString("hex"), origin: "generated" },
+});
 
 const railwayTokenSteps = (repo: string, token: string): readonly Step[] => [
   { command: "gh", args: ["api", "-X", "PUT", `repos/${repo}/environments/prod`] },
@@ -196,6 +231,128 @@ const reportStatusHints = (targetDir: string, targets: readonly DomainTarget[]):
   });
 };
 
+const domainTargets = (webHost: string | undefined, apiHost: string): readonly DomainTarget[] => [
+  ...(webHost === undefined ? [] : [{ host: webHost, service: "web", port: "8080" }]),
+  { host: apiHost, service: "api", port: "3000" },
+];
+
+const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetToken }: Deploy): Promise<number> => {
+  if (flags["dry-run"]) {
+    report(`Dry run: ${targetDir} is ready. These commands would run in it:`);
+    [...steps, ...(shouldSetToken ? railwayTokenSteps(repo, "") : []), ...domains.map(domainStep)].forEach((step) => {
+      report(`  ${formatStep(step)}`);
+    });
+    report(
+      `Then it would create the DNS records Railway returns for ${domains.map(({ host }) => host).join(" and ")} in Cloudflare zone ${zone.name}.`,
+    );
+
+    return 0;
+  }
+
+  if (!steps.every((step) => run(targetDir, step))) {
+    report("Stopped at the failed command above.");
+
+    return 1;
+  }
+
+  if (shouldSetToken) {
+    report(
+      `Create a Railway project token for the production environment in Railway project ${name} → Settings → Tokens (run railway open in ${targetDir}).`,
+    );
+    const token = await askHidden("Railway project token");
+
+    if (!railwayTokenSteps(repo, token).every((step) => run(targetDir, step))) {
+      report("Stopped at the failed command above.");
+
+      return 1;
+    }
+  }
+
+  const dns = await addDomains(targetDir, zone, domains);
+
+  if (!dns.isOk) {
+    report(dns.error);
+    report("Stopped before all DNS records were created.");
+    reportStatusHints(targetDir, domains);
+
+    return 1;
+  }
+
+  report(`DNS records in Cloudflare zone ${zone.name}:`);
+  dns.value.forEach((line) => {
+    report(`  ${line}`);
+  });
+  reportStatusHints(targetDir, domains);
+  report(`If deploys don't start, give the Railway GitHub app access to ${repo} (Railway dashboard or GitHub app settings).`);
+  report(`App: ${targetDir}`);
+  report(`Repo: https://github.com/${repo}`);
+  report(`Railway project: ${name} (run railway open in ${targetDir})`);
+
+  return 0;
+};
+
+const railwayVariableNames = async (targetDir: string): Promise<Outcome<readonly string[]>> => {
+  const listed = spawnSync("railway", ["variable", "list", "--service", "api", "--json"], {
+    cwd: targetDir,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const parsed: unknown = listed.status === 0 ? await new Response(listed.stdout).json().catch(() => undefined) : undefined;
+
+  return typeof parsed === "object" && parsed !== null
+    ? { isOk: true, value: Object.keys(parsed) }
+    : { isOk: false, error: `Could not list the api service's variables; run railway config apply --yes in ${targetDir}, then retry.` };
+};
+
+const hasRailwayToken = (repo: string): boolean =>
+  output("gh", ["secret", "list", "--env", "prod", "--repo", repo, "--json", "name", "--jq", ".[].name"]).split("\n").includes("RAILWAY_TOKEN");
+
+const resume = async (name: string, targetDir: string): Promise<number> => {
+  const railwayConfig = readFileSync(join(targetDir, ".railway", "railway.ts"), "utf8");
+  const repo = /github\("([^"]+)",/.exec(railwayConfig)?.[1];
+  const webHost = /const webHost = "([^"]+)";/.exec(railwayConfig)?.[1];
+  const apiHost = /const apiHost = "([^"]+)";/.exec(railwayConfig)?.[1];
+
+  if (repo === undefined || apiHost === undefined) {
+    report(`Could not read the GitHub repo and API host from ${targetDir}/.railway/railway.ts.`);
+
+    return 1;
+  }
+
+  const zone = await resolveZone(cloudflareToken, apiHost.slice(apiHost.indexOf(".") + 1));
+
+  if (!zone.isOk) {
+    report(zone.error);
+
+    return 1;
+  }
+
+  const variables = await railwayVariableNames(targetDir);
+
+  if (!variables.isOk) {
+    report(variables.error);
+
+    return 1;
+  }
+
+  const missingSecrets = secretNames.filter((key) => !variables.value.includes(key));
+  const shouldSetToken = !hasRailwayToken(repo);
+
+  report(
+    `Resuming ${name}. Missing api secrets: ${missingSecrets.length === 0 ? "none" : missingSecrets.join(", ")}. RAILWAY_TOKEN: ${shouldSetToken ? "missing" : "set"}.`,
+  );
+
+  return deploy({
+    name,
+    targetDir,
+    repo,
+    zone: zone.value,
+    domains: domainTargets(webHost, apiHost),
+    steps: [configStep, ...missingSecrets.map(secretStep)],
+    shouldSetToken,
+  });
+};
+
 const main = async (): Promise<number> => {
   if (!preflight()) {
     return 1;
@@ -204,6 +361,16 @@ const main = async (): Promise<number> => {
   const name = await ask(flags.name, "App name (lowercase letters, digits, hyphens)", "", isSlug);
   const targetDir = join(homedir(), "Workspace", name);
 
+  if (flags.resume) {
+    if (existsSync(targetDir)) {
+      return resume(name, targetDir);
+    }
+
+    report(`${targetDir} does not exist; run without --resume.`);
+
+    return 1;
+  }
+
   if (existsSync(targetDir)) {
     report(`${targetDir} already exists.`);
 
@@ -211,21 +378,25 @@ const main = async (): Promise<number> => {
   }
 
   const platform = platformChoices.get(await ask(flags.platform, "Platform: 1) web 2) mobile 3) both", "", isPlatform)) ?? "both";
-  const parent = await ask(flags.domain, "Parent domain, e.g. ralamo.app", "", isDomain);
-  const webHost = platform === "mobile" ? undefined : `${await ask(flags.web, "Web subdomain", "", isSlug)}.${parent}`;
-  const api = await ask(flags.api, "API subdomain", "api", isSlug);
-  const owner = await ask(flags.owner, "GitHub owner", output("gh", ["api", "user", "--jq", ".login"]), isOwner);
-  const isPublic = (await ask(flags.visibility, "Visibility, private or public", "private", isVisibility)) === "public";
-  const apiHost = `${api}.${parent}`;
-  const zone = await resolveZone(cloudflareToken, parent);
+  const parent = await chooseParent();
 
-  if (!zone.isOk) {
-    report(zone.error);
+  if (!parent.isOk) {
+    report(parent.error);
 
     return 1;
   }
 
-  report(`Cloudflare zone: ${zone.value.name}`);
+  const { domain, zone } = parent.value;
+  const webHost = platform === "mobile" ? undefined : `${await ask(flags.web ?? name, "Web subdomain", name, isSlug)}.${domain}`;
+  const apiHost = `${await ask(flags.api ?? `${name}api`, "API subdomain", `${name}api`, isSlug)}.${domain}`;
+  const gitHubLogin = output("gh", ["api", "user", "--jq", ".login"]);
+  const owner = await ask(flags.owner ?? gitHubLogin, "GitHub owner", gitHubLogin, isOwner);
+  const visibility = await ask(flags.visibility ?? "private", "Visibility, private or public", "private", isVisibility);
+  const isPublic = visibility === "public";
+
+  report(`Cloudflare zone: ${zone.name}`);
+  report(`Hosts: ${[webHost, apiHost].filter((host) => host !== undefined).join(", ")}`);
+  report(`GitHub repo: ${owner}/${name} (${visibility})`);
 
   const missing = copyApp({ name, owner, platform, webHost, apiHost }, sourceRepo, targetDir);
 
@@ -246,63 +417,15 @@ const main = async (): Promise<number> => {
     return 1;
   }
 
-  const repo = `${owner}/${name}`;
-  const steps = deploySteps(name, owner, isPublic, targetDir);
-  const domains: readonly DomainTarget[] = [
-    ...(webHost === undefined ? [] : [{ host: webHost, service: "web", port: "8080" }]),
-    { host: apiHost, service: "api", port: "3000" },
-  ];
-
-  if (flags["dry-run"]) {
-    report(`Dry run: ${targetDir} is ready. These commands would run in it:`);
-    [...steps, ...railwayTokenSteps(repo, ""), ...domains.map(domainStep)].forEach((step) => {
-      report(`  ${formatStep(step)}`);
-    });
-    report(
-      `Then it would create the DNS records Railway returns for ${domains.map(({ host }) => host).join(" and ")} in Cloudflare zone ${zone.value.name}.`,
-    );
-
-    return 0;
-  }
-
-  if (!steps.every((step) => run(targetDir, step))) {
-    report("Stopped at the failed command above.");
-
-    return 1;
-  }
-
-  report(
-    `Create a Railway project token for the production environment in Railway project ${name} → Settings → Tokens (run railway open in ${targetDir}).`,
-  );
-  const token = await askHidden("Railway project token");
-
-  if (!railwayTokenSteps(repo, token).every((step) => run(targetDir, step))) {
-    report("Stopped at the failed command above.");
-
-    return 1;
-  }
-
-  const dns = await addDomains(targetDir, zone.value, domains);
-
-  if (!dns.isOk) {
-    report(dns.error);
-    report("Stopped before all DNS records were created.");
-    reportStatusHints(targetDir, domains);
-
-    return 1;
-  }
-
-  report(`DNS records in Cloudflare zone ${zone.value.name}:`);
-  dns.value.forEach((line) => {
-    report(`  ${line}`);
+  return deploy({
+    name,
+    targetDir,
+    repo: `${owner}/${name}`,
+    zone,
+    domains: domainTargets(webHost, apiHost),
+    steps: [...createSteps(name, owner, isPublic, targetDir), configStep, ...secretNames.map(secretStep)],
+    shouldSetToken: true,
   });
-  reportStatusHints(targetDir, domains);
-  report(`If deploys don't start, give the Railway GitHub app access to ${repo} (Railway dashboard or GitHub app settings).`);
-  report(`App: ${targetDir}`);
-  report(`Repo: https://github.com/${repo}`);
-  report(`Railway project: ${name} (run railway open in ${targetDir})`);
-
-  return 0;
 };
 
 process.exitCode = await main();
