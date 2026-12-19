@@ -1,0 +1,2 @@
+1. What is my logging strategy?
+2. Where is my SRE agent?

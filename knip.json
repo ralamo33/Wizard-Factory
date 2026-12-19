@@ -4,5 +4,5 @@
     "auth": { "entry": ["src/deployDb.ts"] },
     "store": { "entry": ["src/shared/deployDb.ts", "src/**/*.test.ts"] }
   },
-  "ignore": ["web/src/genericComponents/motionTokens.ts"]
+  "ignore": ["web/src/genericComponents/**", "mobile-presentation/src/genericComponents/**"]
 }

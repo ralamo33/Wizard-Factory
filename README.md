@@ -65,7 +65,7 @@ pnpm check      # everything CI runs: tsconfig, types, format, lint, sherif, kni
 pnpm test:e2e   # Playwright end-to-end tests
 ```
 
-Husky with lint-staged runs ESLint and Prettier on staged files at commit time.
+There are no git hooks: CI runs these checks and gitleaks on every push to a pull request.
 
 ## iPhone and iPad
 

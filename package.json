@@ -5,12 +5,12 @@
   "packageManager": "pnpm@10.27.0",
   "scripts": {
     "typecheck": "tsc && pnpm -r --no-bail exec tsc",
-    "prepare": "husky",
     "lint": "NODE_OPTIONS=--max-old-space-size=4096 eslint --cache .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "depcruise": "depcruise --config .dependency-cruiser.json auth/src domain/src store/src service/src trpc/src web/src mobile-device/src mobile-presentation/src",
     "depcruise:affected": "pnpm depcruise --affected HEAD",
+    "check:agents": "pnpm --filter @app/tools check:agents",
     "check:tsconfig": "pnpm --filter @app/tools check:tsconfig",
     "new-app": "pnpm --filter @app/tools new-app",
     "test": "pnpm -r --no-bail test",
@@ -19,14 +19,7 @@
     "docker:up": "docker compose --env-file .env-docker up --build",
     "docker:down": "docker compose --env-file .env-docker down",
     "sherif": "sherif --ignore-dependency react@19.3.0",
-    "check": "pnpm check:tsconfig && pnpm typecheck && pnpm format:check && pnpm lint && pnpm sherif && pnpm knip && pnpm depcruise && pnpm test"
-  },
-  "lint-staged": {
-    "*.{ts,tsx}": [
-      "eslint --cache --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,css,html,yml,yaml}": "prettier --write"
+    "check": "pnpm check:agents && pnpm check:tsconfig &&pnpm typecheck && pnpm format:check && pnpm lint && pnpm sherif && pnpm knip && pnpm depcruise && pnpm test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -46,10 +39,8 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unicorn": "^79.0.0",
-    "husky": "^9.1.7",
     "jiti": "^2.7.0",
     "knip": "^6.44.2",
-    "lint-staged": "^17.6.0",
     "oxlint": "^1.93.0",
     "prettier": "^3.9.10",
     "railway": "3.19.1",

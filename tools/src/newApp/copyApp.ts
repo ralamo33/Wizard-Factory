@@ -70,6 +70,7 @@ const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
 
 const withoutMobileEdits: readonly Edit[] = [
   { file: "pnpm-workspace.yaml", from: "  - mobile-device\n  - mobile-presentation\n", to: "" },
+  { file: "knip.json", from: ', "mobile-presentation/src/genericComponents/**"', to: "" },
   { file: "package.json", from: " mobile-device/src mobile-presentation/src", to: "" },
   { file: ".gitignore", from: "\n.expo/\n.env.e2e\nmobile-presentation/ios/\n", to: "" },
   { file: "tools/src/checkTsconfigs.ts", from: 'new Set(["web", "mobile-device", "mobile-presentation"])', to: 'new Set(["web"])' },
@@ -120,7 +121,7 @@ const withoutWebEdits: readonly Edit[] = [
     from: 'new Set(["web", "mobile-device", "mobile-presentation"])',
     to: 'new Set(["mobile-device", "mobile-presentation"])',
   },
-  { file: "knip.json", from: ',\n  "ignore": ["web/src/genericComponents/motionTokens.ts"]', to: "" },
+  { file: "knip.json", from: '"web/src/genericComponents/**", ', to: "" },
   { file: "Dockerfile.api", from: "COPY web/package.json web/\n", to: "" },
   { file: ".env-docker.example", from: "WEB_PORT=8080\nWEB_ORIGIN=http://localhost:8080\nVITE_API_URL=http://localhost:3000\n", to: "" },
   { file: ".env-docker.example", from: "E2E_USER_EMAIL=e2e@example.com\nE2E_USER_PASSWORD=replace_me\n", to: "" },

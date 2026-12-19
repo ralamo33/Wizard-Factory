@@ -12,9 +12,11 @@ This is a monorepo with strict linting and module boundaries.
 - **`web`** consumes `trpc`, a presentation layer
 
 - Everything that creates or changes domain data goes through `service`.
-  Example: `domain/src/identity/user.ts` (`userSchema`, `User`) → `service/src/identity/userApplicationService.ts` (`createUser`) → `store/src/identity/userRepository.ts` (`users(tx).save`).
+  Example: `domain/src/identity/user.ts` (`userSchema`, `User`) → `service/src/identity/userAggregate.ts` (`UserAggregate.create`) → `service/src/identity/userApplicationService.ts` (`saveUser`) → `store/src/identity/userRepository.ts` (`users(tx).save`).
 
 Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`, `trpc`, `web`. The `arch/*` rules live in `exportRules.ts`.
+
+Every `CLAUDE.md` has a sibling `AGENTS.md` that is a relative symlink to it (`ln -s CLAUDE.md AGENTS.md`), so non-Claude agents read the same rules. Edit only `CLAUDE.md`; when adding a new one, add its `AGENTS.md` symlink in the same change.
 
 ## Module boundaries
 
@@ -35,6 +37,15 @@ Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`,
 `domain`, `store` and `service` are sliced by bounded context, with the same folder name in each `src` (today: `identity`). This is how the project grows: a new business capability gets a new context folder in each of those packages, never a new layer. `web` has its own layout; see `web/CLAUDE.md`.
 Name contexts after business capabilities (`identity`, `billing`, `catalog`), not technical terms.
 `shared/` (in `domain`, `store` and `service`) is the one place allowed to hold cross-context code. Files inside are named for their role (`listQuery.ts`); everything business-specific stays in its context.
+
+## Deployment
+
+- Every Railway `service(...)` in `.railway/railway.ts` gets a public URL: a custom domain on the app's parent domain, like `web` and `api`. Add it with `railway domain <host> --service <name> --port <port>`, then create the DNS records Railway returns in Cloudflare with `CLOUDFLARE_API_TOKEN` from `.env`.
+
+## Checks
+
+- When a task is done, commit, push, and open a PR if the branch has none, then poll CI on the PR and fix what fails. GitHub is where changes get reviewed, so this is standing approval to push in this repo.
+- The full suite (`pnpm check`, `pnpm test:e2e`, gitleaks) runs only in CI. Locally, run only the targeted test or typecheck you need to know the change works.
 
 ## Unused code
 
