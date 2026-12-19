@@ -26,7 +26,15 @@ const cases: readonly Case[] = [
     removed: mobilePaths,
     kept: webPaths,
     stale: /mobile|\bexpo\b|iphone|maestro/i,
-    staleIn: ["package.json", "pnpm-workspace.yaml", "knip.json", ".gitignore", ".dependency-cruiser.json", "tools/src/checkTsconfigs.ts", "README.md"],
+    staleIn: [
+      "package.json",
+      "pnpm-workspace.yaml",
+      "knip.json",
+      ".gitignore",
+      ".dependency-cruiser.json",
+      "tools/src/checkTsconfigs.ts",
+      "README.md",
+    ],
   },
   {
     platform: "mobile",
