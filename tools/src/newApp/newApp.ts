@@ -7,7 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { parseArgs } from "node:util";
 
-import { ensureRecords, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
+import { ensureRecords, listZones, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
 import { copyApp, type Platform } from "./copyApp.ts";
 
 type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
@@ -15,6 +15,8 @@ type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
 type Step = Readonly<{ command: string; args: readonly string[]; input?: Secret }>;
 
 type DomainTarget = Readonly<{ host: string; service: string; port: string }>;
+
+type Parent = Readonly<{ domain: string; zone: Zone }>;
 
 const sourceRepo = join(import.meta.dirname, "..", "..", "..");
 const secretNames = ["DATABASE_PASSWORD", "AUTH_DATABASE_PASSWORD", "JOBS_DATABASE_PASSWORD", "BETTER_AUTH_SECRET"];
@@ -100,6 +102,26 @@ const askHidden = async (prompt: string): Promise<string> => {
   report("An empty answer is not valid.");
 
   return askHidden(prompt);
+};
+
+const chooseParent = async (): Promise<Outcome<Parent>> => {
+  const zones = flags.domain === undefined ? await listZones(cloudflareToken) : { isOk: true as const, value: [] };
+
+  if (!zones.isOk) {
+    return zones;
+  }
+
+  const [only, ...others] = zones.value;
+
+  if (only !== undefined && others.length === 0) {
+    return { isOk: true, value: { domain: only.name, zone: only } };
+  }
+
+  const choices = zones.value.map(({ name }) => name).join(", ");
+  const domain = await ask(flags.domain, choices === "" ? "Parent domain" : `Parent domain, one of ${choices}`, "", isDomain);
+  const zone = await resolveZone(cloudflareToken, domain);
+
+  return zone.isOk ? { isOk: true, value: { domain, zone: zone.value } } : zone;
 };
 
 const preflight = (): boolean => {
@@ -211,21 +233,25 @@ const main = async (): Promise<number> => {
   }
 
   const platform = platformChoices.get(await ask(flags.platform, "Platform: 1) web 2) mobile 3) both", "", isPlatform)) ?? "both";
-  const parent = await ask(flags.domain, "Parent domain, e.g. ralamo.app", "", isDomain);
-  const webHost = platform === "mobile" ? undefined : `${await ask(flags.web, "Web subdomain", "", isSlug)}.${parent}`;
-  const api = await ask(flags.api, "API subdomain", "api", isSlug);
-  const owner = await ask(flags.owner, "GitHub owner", output("gh", ["api", "user", "--jq", ".login"]), isOwner);
-  const isPublic = (await ask(flags.visibility, "Visibility, private or public", "private", isVisibility)) === "public";
-  const apiHost = `${api}.${parent}`;
-  const zone = await resolveZone(cloudflareToken, parent);
+  const parent = await chooseParent();
 
-  if (!zone.isOk) {
-    report(zone.error);
+  if (!parent.isOk) {
+    report(parent.error);
 
     return 1;
   }
 
-  report(`Cloudflare zone: ${zone.value.name}`);
+  const { domain, zone } = parent.value;
+  const webHost = platform === "mobile" ? undefined : `${await ask(flags.web ?? name, "Web subdomain", name, isSlug)}.${domain}`;
+  const apiHost = `${await ask(flags.api ?? `${name}api`, "API subdomain", `${name}api`, isSlug)}.${domain}`;
+  const gitHubLogin = output("gh", ["api", "user", "--jq", ".login"]);
+  const owner = await ask(flags.owner ?? gitHubLogin, "GitHub owner", gitHubLogin, isOwner);
+  const visibility = await ask(flags.visibility ?? "private", "Visibility, private or public", "private", isVisibility);
+  const isPublic = visibility === "public";
+
+  report(`Cloudflare zone: ${zone.name}`);
+  report(`Hosts: ${[webHost, apiHost].filter((host) => host !== undefined).join(", ")}`);
+  report(`GitHub repo: ${owner}/${name} (${visibility})`);
 
   const missing = copyApp({ name, owner, platform, webHost, apiHost }, sourceRepo, targetDir);
 
@@ -259,7 +285,7 @@ const main = async (): Promise<number> => {
       report(`  ${formatStep(step)}`);
     });
     report(
-      `Then it would create the DNS records Railway returns for ${domains.map(({ host }) => host).join(" and ")} in Cloudflare zone ${zone.value.name}.`,
+      `Then it would create the DNS records Railway returns for ${domains.map(({ host }) => host).join(" and ")} in Cloudflare zone ${zone.name}.`,
     );
 
     return 0;
@@ -282,7 +308,7 @@ const main = async (): Promise<number> => {
     return 1;
   }
 
-  const dns = await addDomains(targetDir, zone.value, domains);
+  const dns = await addDomains(targetDir, zone, domains);
 
   if (!dns.isOk) {
     report(dns.error);
@@ -292,7 +318,7 @@ const main = async (): Promise<number> => {
     return 1;
   }
 
-  report(`DNS records in Cloudflare zone ${zone.value.name}:`);
+  report(`DNS records in Cloudflare zone ${zone.name}:`);
   dns.value.forEach((line) => {
     report(`  ${line}`);
   });
