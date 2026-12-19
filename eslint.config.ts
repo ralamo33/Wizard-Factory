@@ -476,7 +476,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["tools/src/checkTsconfigs.ts"],
+    files: ["tools/src/checkTsconfigs.ts", "tools/src/checkAgentsSymlinks.ts"],
     rules: {
       "no-console": "off",
     },
