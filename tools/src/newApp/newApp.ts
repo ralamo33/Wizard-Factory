@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -199,6 +199,8 @@ const main = async (): Promise<number> => {
 
     return 1;
   }
+
+  writeFileSync(join(targetDir, ".env"), `CLOUDFLARE_API_TOKEN=${cloudflareToken}\n`, { mode: 0o600 });
 
   if (!verifySteps.every((step) => run(targetDir, step))) {
     report(`Checks failed in ${targetDir}.`);
