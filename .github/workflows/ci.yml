@@ -147,6 +147,46 @@ jobs:
           railway-token: ${{ env.RAILWAY_TOKEN }}
           package-manager: pnpm
 
+  grafana-plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm grafana:plan
+
+  grafana-apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [railway-apply]
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
+      GRAFANA_SA_TOKEN: ${{ secrets.GRAFANA_SA_TOKEN }}
+      GRAFANA_SM_URL: ${{ secrets.GRAFANA_SM_URL }}
+      GRAFANA_SM_TOKEN: ${{ secrets.GRAFANA_SM_TOKEN }}
+    steps:
+      - if: env.GRAFANA_SA_TOKEN == ''
+        run: echo "::notice::GRAFANA_SA_TOKEN secret is not set; skipping Grafana alerts and uptime checks."
+      - if: env.GRAFANA_SA_TOKEN != ''
+        uses: actions/checkout@v4
+      - if: env.GRAFANA_SA_TOKEN != ''
+        uses: pnpm/action-setup@v4
+      - if: env.GRAFANA_SA_TOKEN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: env.GRAFANA_SA_TOKEN != ''
+        run: pnpm install --frozen-lockfile
+      - if: env.GRAFANA_SA_TOKEN != ''
+        run: pnpm grafana:apply
+
   railway-apply:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, gitleaks, e2e, migrations]

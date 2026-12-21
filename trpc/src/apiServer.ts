@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
+import { performance } from "node:perf_hooks";
 
 import { authHandler } from "@app/auth";
 import { createHTTPServer } from "@trpc/server/adapters/standalone";
@@ -6,18 +8,42 @@ import cors from "cors";
 
 import { appRouter } from "./appRouter.ts";
 import { createContext } from "./context.ts";
+import type { LogLevel, WriteLog } from "./logger.ts";
 
 const isAuthPath = (url: string | undefined): boolean => url?.startsWith("/api/auth/") ?? false;
 
-export const createApiServer = (allowedOrigins: readonly string[]): Server => {
+const statusLevel = (status: number): LogLevel => {
+  if (status >= 500) {
+    return "error";
+  }
+
+  return status >= 400 ? "warn" : "info";
+};
+
+const authLine = (log: WriteLog, method: string | undefined, url: string | undefined): ((status: number) => void) => {
+  const startedAt = performance.now();
+  const requestId = randomUUID();
+  const path = new URL(url ?? "/", "http://localhost").pathname;
+
+  return (status) => {
+    log(statusLevel(status), { requestId, method, path, status, durationMs: Math.round(performance.now() - startedAt) });
+  };
+};
+
+export const createApiServer = (allowedOrigins: readonly string[], log: WriteLog): Server => {
   const allowCors = cors({ origin: [...allowedOrigins], credentials: true });
 
   return createHTTPServer({
     router: appRouter,
-    createContext,
+    createContext: createContext(log),
     middleware: (req, res, next) => {
       allowCors(req, res, () => {
         if (isAuthPath(req.url)) {
+          const finish = authLine(log, req.method, req.url);
+
+          res.once("finish", () => {
+            finish(res.statusCode);
+          });
           void authHandler(req, res);
         } else {
           next();

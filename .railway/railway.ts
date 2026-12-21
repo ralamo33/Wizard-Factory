@@ -1,7 +1,8 @@
 import { defineRailway, github, postgres, preserve, project, service } from "railway/iac";
 
-const webHost = "wizard.ralamo.app";
-const apiHost = "wizardapi.ralamo.app";
+export const appName = "wizard-factory";
+export const webHost = "wizard.ralamo.app";
+export const apiHost = "wizardapi.ralamo.app";
 
 const repo = github("ralamo33/Wizard-Factory", { branch: "main", checkSuites: true });
 
@@ -35,6 +36,12 @@ export default defineRailway(() => {
       BETTER_AUTH_SECRET: preserve(),
       BETTER_AUTH_URL: `https://${apiHost}`,
       WEB_ORIGIN: `https://${webHost}`,
+      APP_NAME: appName,
+      LOG_LEVEL: "info",
+      OTEL_SERVICE_NAME: "api",
+      OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp-gateway-prod-us-east-6.grafana.net/otlp",
+      OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf",
+      OTEL_EXPORTER_OTLP_HEADERS: preserve(),
     },
   });
 
@@ -52,5 +59,5 @@ export default defineRailway(() => {
     },
   });
 
-  return project("wizard-factory", { resources: [db, api, web] });
+  return project(appName, { resources: [db, api, web] });
 });

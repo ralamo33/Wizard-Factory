@@ -42,6 +42,8 @@ Name contexts after business capabilities (`identity`, `billing`, `catalog`), no
 
 - Every Railway `service(...)` in `.railway/railway.ts` gets a public URL: a custom domain on the app's parent domain, like `web` and `api`. Add it with `railway domain <host> --service <name> --port <port>`, then create the DNS records Railway returns in Cloudflare with `CLOUDFLARE_API_TOKEN` from `.env`.
 
+- Logs go to stdout and, over OTLP, to the Grafana Cloud stack every app shares, labelled by `APP_NAME` (`service_namespace`). Alert rules and uptime checks are code in `.grafana/grafana.ts`, applied by CI on `main`; the email contact point and routing tree are account-wide and set once with `pnpm grafana:shared`.
+
 ## Checks
 
 - When a task is done, commit, push, and open a PR if the branch has none, then poll CI on the PR and fix what fails. GitHub is where changes get reviewed, so this is standing approval to push in this repo.
