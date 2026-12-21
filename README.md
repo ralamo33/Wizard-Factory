@@ -92,3 +92,7 @@ The Maestro journey runs on macOS with Xcode, the Maestro CLI, and a booted iOS 
 EXPO_PUBLIC_API_URL=http://localhost:39571 pnpm --filter @app/mobile-presentation exec expo run:ios --configuration Release --device "$SIMULATOR_UDID"
 pnpm --filter @app/mobile-presentation test:e2e
 ```
+
+## Reliability
+
+See [Wizard SRE](sre/README.md) for project registration, deployment notifications and shared Grafana routing.

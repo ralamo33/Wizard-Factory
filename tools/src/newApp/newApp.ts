@@ -258,6 +258,12 @@ const domainTargets = (webHost: string | undefined, apiHost: string): readonly D
 ];
 
 const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetToken }: Deploy): Promise<number> => {
+  const shouldRegister = env("SRE_URL") !== "" || env("SRE_REGISTRATION_TOKEN") !== "";
+  const registration = {
+    command: process.execPath,
+    args: ["--experimental-strip-types", join(sourceRepo, "tools/src/registerSre.ts"), targetDir, repo],
+  };
+
   if (flags["dry-run"]) {
     report(`Dry run: ${targetDir} is ready. These commands would run in it:`);
     [
@@ -265,6 +271,7 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
       ...(shouldSetToken ? railwayTokenSteps(repo, "") : []),
       ...(hasGrafana() ? grafanaSteps(repo) : []),
       ...domains.map(domainStep),
+      ...(shouldRegister ? [registration] : []),
     ].forEach((step) => {
       report(`  ${formatStep(step)}`);
     });
@@ -318,6 +325,15 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
   });
   reportStatusHints(targetDir, domains);
   report(`If deploys don't start, give the Railway GitHub app access to ${repo} (Railway dashboard or GitHub app settings).`);
+
+  if (!shouldRegister) {
+    report("Wizard SRE is unconfigured. See sre/README.md to register later.");
+  } else if (!run(targetDir, registration)) {
+    report(`Retry SRE registration from the factory with pnpm sre:register ${targetDir} ${repo}`);
+
+    return 1;
+  }
+
   report(`App: ${targetDir}`);
   report(`Repo: https://github.com/${repo}`);
   report(`Railway project: ${name} (run railway open in ${targetDir})`);
