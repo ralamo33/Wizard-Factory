@@ -2,6 +2,8 @@
 
 A React, TanStack Router and Tailwind app with strict boundary and ESLint rules. The rules below are enforced by `eslint.config.ts` and `.dependency-cruiser.json` unless marked as judgment.
 
+The Knights Radiant landing page and theme are placeholder content in `src/routes` and `src/index.css`. The sample Squires screens are in `src/domainViews/identity`.
+
 ## Where code goes
 
 - **`api/`** owns all trpc and server calls: the trpc client and `queryClient`.
