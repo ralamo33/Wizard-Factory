@@ -168,8 +168,6 @@ jobs:
     env:
       GRAFANA_URL: ${{ secrets.GRAFANA_URL }}
       GRAFANA_SA_TOKEN: ${{ secrets.GRAFANA_SA_TOKEN }}
-      GRAFANA_SM_URL: ${{ secrets.GRAFANA_SM_URL }}
-      GRAFANA_SM_TOKEN: ${{ secrets.GRAFANA_SM_TOKEN }}
     steps:
       - if: env.GRAFANA_SA_TOKEN == ''
         run: echo "::notice::GRAFANA_SA_TOKEN secret is not set; skipping Grafana alerts and uptime checks."

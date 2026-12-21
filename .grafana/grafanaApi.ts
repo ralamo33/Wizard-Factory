@@ -16,8 +16,9 @@ export const requiredEnv = (names: readonly string[]): Outcome<readonly string[]
 export const apiFor =
   (baseUrl: string, token: string): Api =>
   async (method, path, body) =>
-    fetch(`${baseUrl}${path}`, {
+    fetch(`${baseUrl.replace(/\/+$/, "")}${path}`, {
       method,
+      redirect: "error",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Disable-Provenance": "true" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     }).then(async (res) =>

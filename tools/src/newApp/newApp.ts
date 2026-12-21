@@ -183,7 +183,7 @@ const railwayTokenSteps = (repo: string, token: string): readonly Step[] => [
   { command: "gh", args: ["secret", "set", "RAILWAY_TOKEN", "--env", "prod", "--repo", repo], input: { value: token, origin: "pasted" } },
 ];
 
-const grafanaCiSecrets = ["GRAFANA_URL", "GRAFANA_SA_TOKEN", "GRAFANA_SM_URL", "GRAFANA_SM_TOKEN"];
+const grafanaCiSecrets = ["GRAFANA_URL", "GRAFANA_SA_TOKEN"];
 const env = (key: string): string => process.env[key] ?? "";
 
 const otlpHeaders = (): string =>
