@@ -132,7 +132,16 @@ const withoutWebEdits: readonly Edit[] = [
   { file: ".env-docker.example", from: "E2E_USER_EMAIL=e2e@example.com\nE2E_USER_PASSWORD=replace_me\n", to: "" },
   { file: ".railway/railway.ts", from: 'export const webHost = "wizard.ralamo.app";\n', to: "" },
   { file: ".grafana/grafana.ts", from: "import { apiHost, appName, webHost } from", to: "import { apiHost, appName } from" },
-  { file: ".grafana/grafana.ts", from: "  { job: `${appName}-web`, target: `https://${webHost}` },\n", to: "" },
+  {
+    file: ".grafana/grafana.ts",
+    from: [
+      "const checks: readonly Check[] = [",
+      "  { job: `${appName}-web`, target: `https://${webHost}` },",
+      "  { job: `${appName}-api`, target: `https://${apiHost}/health` },",
+      "];",
+    ].join("\n"),
+    to: "const checks: readonly Check[] = [{ job: `${appName}-api`, target: `https://${apiHost}/health` }];",
+  },
   { file: ".grafana/grafana.ts", from: "-(web|api)", to: "-api" },
   { file: ".railway/railway.ts", from: "      WEB_ORIGIN: `https://${webHost}`,\n", to: "" },
   {
