@@ -14,7 +14,7 @@ export const HeroSection = ({ sigilPoints }: HeroSectionProps): JSX.Element => (
     </div>
     <div className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[min(120vw,1000px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-border/50" />
     <motion.p {...riseIn(0, "load")} className="relative font-display text-sm tracking-[0.5em] text-primary uppercase sm:text-base">
-      The Oathpact is renewed
+      Placeholder starter content
     </motion.p>
     <motion.h1 {...riseIn(1, "load")} className="stormlight relative mt-6 font-title text-5xl leading-tight font-bold sm:text-7xl lg:text-8xl">
       Welcome to the

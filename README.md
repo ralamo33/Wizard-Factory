@@ -2,6 +2,12 @@
 
 A pnpm monorepo: a React app talking to a tRPC API, with layer boundaries enforced by lint rules.
 
+## Placeholder starter content
+
+The Knights Radiant theme, Orders, and Squires workflow are placeholder examples inherited by every new app. They demonstrate the landing page, signed-in forms, and server-side filtering and pagination. Replace them with your app's own branding and features before launch.
+
+The sample Squires API is in `trpc/src/appRouter.ts`, with its implementation in the `identity` folders in `domain`, `service`, and `store`.
+
 ## Packages
 
 | Package   | Role                                                        |
