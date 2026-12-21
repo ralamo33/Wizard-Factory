@@ -46,6 +46,7 @@ test("a protected procedure without a session logs one warn line with its code",
 
   assert.equal(logged.length, 1);
   assert.partialDeepStrictEqual(logged[0], { level: 40, procedure: "userById", outcome: "error", code: "UNAUTHORIZED" });
+  assert.doesNotMatch(JSON.stringify(logged[0]), /stack/);
 });
 
 test("an auth request logs its path and status but never its cookie or query", async () => {
