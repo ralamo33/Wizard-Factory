@@ -2,6 +2,8 @@
 
 This is a monorepo with strict linting and module boundaries.
 
+The Knights Radiant theme, Orders, and Squires workflow are placeholder starter content. Use the new app's requirements when replacing them. See [Placeholder starter content](README.md#placeholder-starter-content) for the relevant source paths.
+
 ## Where code goes
 
 - **`domain`** holds the rules as zod schemas, with types derived from them via `z.infer`. No functions, no `Result`, no hand-written interfaces. Enforced by `arch/schema-exports`.
