@@ -21,10 +21,12 @@ export const apiFor =
       redirect: "error",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "X-Disable-Provenance": "true" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    }).then(async (res) =>
-      res.ok
-        ? { isOk: true, value: await res.json().catch(() => undefined) }
-        : { isOk: false, error: `${method} ${path} failed with ${String(res.status)}: ${await res.text()}` },
+    }).then(
+      async (res) =>
+        res.ok
+          ? { isOk: true, value: await res.json().catch(() => undefined) }
+          : { isOk: false, error: `${method} ${path} failed with ${String(res.status)}: ${await res.text()}` },
+      (error: unknown) => ({ isOk: false, error: `${method} ${path} failed: ${String(error)}` }),
     );
 
 export const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);

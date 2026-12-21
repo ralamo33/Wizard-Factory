@@ -12,7 +12,7 @@ const checks: readonly Check[] = [
   { job: `${appName}-web`, target: `https://${webHost}` },
   { job: `${appName}-api`, target: `https://${apiHost}/health` },
 ];
-const preferredProbes = ["NorthVirginia", "Ohio", "Oregon"];
+const preferredProbes = ["NorthVirginia", "Oregon"];
 const apiLogs = `{service_namespace="${appName}", service_name="api"}`;
 
 const lokiQuery = (refId: string, datasourceUid: string, expr: string): object => ({
@@ -63,7 +63,7 @@ const rules = ({ logs, metrics }: Datasources): readonly object[] => [
 
 const checkBody = (check: Check, probes: readonly number[]): object => ({
   ...check,
-  frequency: 60_000,
+  frequency: 180_000,
   timeout: 10_000,
   enabled: true,
   probes,
@@ -100,7 +100,7 @@ const probeIds = (all: readonly unknown[]): readonly number[] => {
   const publicProbes = all.filter((probe) => fieldOf(probe, "public") === true);
   const preferred = publicProbes.filter((probe) => preferredProbes.includes(String(fieldOf(probe, "name"))));
 
-  return (preferred.length > 0 ? preferred : publicProbes.slice(0, 3)).map((probe) => Number(fieldOf(probe, "id")));
+  return (preferred.length > 0 ? preferred : publicProbes.slice(0, preferredProbes.length)).map((probe) => Number(fieldOf(probe, "id")));
 };
 
 const upsertCheck = async (synthetics: Api, existing: readonly unknown[], body: object, check: Check): Promise<Outcome<unknown>> => {
@@ -129,8 +129,9 @@ const ensureChecks = async (synthetics: Api): Promise<Outcome<unknown>> => {
   return results.find((result) => !result.isOk) ?? { isOk: true, value: results };
 };
 
-const apply = async ([grafanaUrl, saToken]: readonly string[]): Promise<Outcome<unknown>> => {
-  const grafana = apiFor(grafanaUrl ?? "", saToken ?? "");
+const apply = async ([rawGrafanaUrl, saToken]: readonly string[]): Promise<Outcome<unknown>> => {
+  const grafanaUrl = (rawGrafanaUrl ?? "").replace(/\/+$/, "");
+  const grafana = apiFor(grafanaUrl, saToken ?? "");
   const stack = await stackOf(grafana);
 
   if (!stack.isOk) {
@@ -150,7 +151,7 @@ const apply = async ([grafanaUrl, saToken]: readonly string[]): Promise<Outcome<
     rules: rules(stack.value),
   });
 
-  return group.isOk ? ensureChecks(apiFor(`${grafanaUrl ?? ""}/api/datasources/proxy/uid/${stack.value.synthetics}/sm`, saToken ?? "")) : group;
+  return group.isOk ? ensureChecks(apiFor(`${grafanaUrl}/api/datasources/proxy/uid/${stack.value.synthetics}/sm`, saToken ?? "")) : group;
 };
 
 const main = async (): Promise<number> => {
