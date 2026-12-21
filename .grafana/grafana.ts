@@ -5,12 +5,14 @@ type Check = Readonly<{ job: string; target: string }>;
 
 type Datasources = Readonly<{ logs: string; metrics: string }>;
 
+type Stack = Datasources & Readonly<{ synthetics: string }>;
+
 const isDryRun = process.argv.includes("--dry-run");
 const checks: readonly Check[] = [
   { job: `${appName}-web`, target: `https://${webHost}` },
   { job: `${appName}-api`, target: `https://${apiHost}/health` },
 ];
-const preferredProbes = ["NorthVirginia", "Ohio", "Oregon"];
+const preferredProbes = ["NorthVirginia", "Oregon"];
 const apiLogs = `{service_namespace="${appName}", service_name="api"}`;
 
 const lokiQuery = (refId: string, datasourceUid: string, expr: string): object => ({
@@ -61,7 +63,7 @@ const rules = ({ logs, metrics }: Datasources): readonly object[] => [
 
 const checkBody = (check: Check, probes: readonly number[]): object => ({
   ...check,
-  frequency: 60_000,
+  frequency: 180_000,
   timeout: 10_000,
   enabled: true,
   probes,
@@ -71,25 +73,21 @@ const checkBody = (check: Check, probes: readonly number[]): object => ({
   alertSensitivity: "none",
 });
 
-const datasourceUid = (all: readonly unknown[], type: string): string | undefined =>
-  fieldOf(
-    all.find((source) => fieldOf(source, "type") === type && String(fieldOf(source, "name")).startsWith("grafanacloud-")),
-    "uid",
-  )?.toString();
-
-const datasources = async (grafana: Api): Promise<Outcome<Datasources>> => {
+const stackOf = async (grafana: Api): Promise<Outcome<Stack>> => {
   const listed = await grafana("GET", "/api/datasources");
 
   if (!listed.isOk) {
     return listed;
   }
 
-  const logs = datasourceUid(listOf(listed.value), "loki");
-  const metrics = datasourceUid(listOf(listed.value), "prometheus");
+  const source = listOf(listed.value).find((found) => fieldOf(found, "type") === "synthetic-monitoring-datasource");
+  const synthetics = fieldOf(source, "uid");
+  const logs = fieldOf(fieldOf(fieldOf(source, "jsonData"), "logs"), "uid");
+  const metrics = fieldOf(fieldOf(fieldOf(source, "jsonData"), "metrics"), "uid");
 
-  return logs === undefined || metrics === undefined
-    ? { isOk: false, error: "Could not find the grafanacloud Loki and Prometheus datasources." }
-    : { isOk: true, value: { logs, metrics } };
+  return typeof synthetics === "string" && typeof logs === "string" && typeof metrics === "string"
+    ? { isOk: true, value: { logs, metrics, synthetics } }
+    : { isOk: false, error: "Could not find the Synthetic Monitoring datasource; open Synthetics in Grafana once to set it up." };
 };
 
 const ensureFolder = async (grafana: Api): Promise<Outcome<unknown>> => {
@@ -102,19 +100,19 @@ const probeIds = (all: readonly unknown[]): readonly number[] => {
   const publicProbes = all.filter((probe) => fieldOf(probe, "public") === true);
   const preferred = publicProbes.filter((probe) => preferredProbes.includes(String(fieldOf(probe, "name"))));
 
-  return (preferred.length > 0 ? preferred : publicProbes.slice(0, 3)).map((probe) => Number(fieldOf(probe, "id")));
+  return (preferred.length > 0 ? preferred : publicProbes.slice(0, preferredProbes.length)).map((probe) => Number(fieldOf(probe, "id")));
 };
 
 const upsertCheck = async (synthetics: Api, existing: readonly unknown[], body: object, check: Check): Promise<Outcome<unknown>> => {
   const match = existing.find((found) => fieldOf(found, "job") === check.job && fieldOf(found, "target") === check.target);
 
   return match === undefined
-    ? synthetics("POST", "/api/v1/check/add", body)
-    : synthetics("POST", "/api/v1/check/update", { ...body, id: fieldOf(match, "id"), tenantId: fieldOf(match, "tenantId") });
+    ? synthetics("POST", "/check/add", body)
+    : synthetics("POST", "/check/update", { ...body, id: fieldOf(match, "id"), tenantId: fieldOf(match, "tenantId") });
 };
 
 const ensureChecks = async (synthetics: Api): Promise<Outcome<unknown>> => {
-  const [probes, existing] = await Promise.all([synthetics("GET", "/api/v1/probe/list"), synthetics("GET", "/api/v1/check/list")]);
+  const [probes, existing] = await Promise.all([synthetics("GET", "/probe/list"), synthetics("GET", "/check/list")]);
 
   if (!probes.isOk) {
     return probes;
@@ -131,12 +129,13 @@ const ensureChecks = async (synthetics: Api): Promise<Outcome<unknown>> => {
   return results.find((result) => !result.isOk) ?? { isOk: true, value: results };
 };
 
-const apply = async ([grafanaUrl, saToken, smUrl, smToken]: readonly string[]): Promise<Outcome<unknown>> => {
-  const grafana = apiFor(grafanaUrl ?? "", saToken ?? "");
-  const sources = await datasources(grafana);
+const apply = async ([rawGrafanaUrl, saToken]: readonly string[]): Promise<Outcome<unknown>> => {
+  const grafanaUrl = (rawGrafanaUrl ?? "").replace(/\/+$/, "");
+  const grafana = apiFor(grafanaUrl, saToken ?? "");
+  const stack = await stackOf(grafana);
 
-  if (!sources.isOk) {
-    return sources;
+  if (!stack.isOk) {
+    return stack;
   }
 
   const folder = await ensureFolder(grafana);
@@ -149,10 +148,10 @@ const apply = async ([grafanaUrl, saToken, smUrl, smToken]: readonly string[]): 
     title: appName,
     folderUid: appName,
     interval: 60,
-    rules: rules(sources.value),
+    rules: rules(stack.value),
   });
 
-  return group.isOk ? ensureChecks(apiFor(smUrl ?? "", smToken ?? "")) : group;
+  return group.isOk ? ensureChecks(apiFor(`${grafanaUrl}/api/datasources/proxy/uid/${stack.value.synthetics}/sm`, saToken ?? "")) : group;
 };
 
 const main = async (): Promise<number> => {
@@ -168,7 +167,7 @@ const main = async (): Promise<number> => {
     return 0;
   }
 
-  const env = requiredEnv(["GRAFANA_URL", "GRAFANA_SA_TOKEN", "GRAFANA_SM_URL", "GRAFANA_SM_TOKEN"]);
+  const env = requiredEnv(["GRAFANA_URL", "GRAFANA_SA_TOKEN"]);
   const result = env.isOk ? await apply(env.value) : env;
 
   report(result.isOk ? `Applied ${appName}'s Grafana alert rules and uptime checks.` : result.error);

@@ -5,11 +5,8 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 
 import type { Context } from "./context.ts";
-import type { LogLevel } from "./logger.ts";
 
 const t = initTRPC.context<Context>().create();
-
-const failureLevel = (status: number): LogLevel => (status >= 500 ? "error" : "warn");
 
 const canonicalLine = t.middleware(async ({ ctx, path, type, next }) => {
   const startedAt = performance.now();
@@ -24,13 +21,10 @@ const canonicalLine = t.middleware(async ({ ctx, path, type, next }) => {
 
   if (result.ok) {
     ctx.log(path === "health" ? "debug" : "info", { ...request, outcome: "ok" });
+  } else if (getHTTPStatusCodeFromError(result.error) >= 500) {
+    ctx.log("error", { ...request, outcome: "error", code: result.error.code, err: result.error.cause ?? result.error });
   } else {
-    ctx.log(failureLevel(getHTTPStatusCodeFromError(result.error)), {
-      ...request,
-      outcome: "error",
-      code: result.error.code,
-      err: result.error.cause ?? result.error,
-    });
+    ctx.log("warn", { ...request, outcome: "error", code: result.error.code });
   }
 
   return result;
