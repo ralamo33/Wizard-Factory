@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     "auth": { "entry": ["src/deployDb.ts"] },
-    "store": { "entry": ["src/shared/deployDb.ts", "src/**/*.test.ts"] }
+    "store": { "entry": ["src/shared/deployDb.ts", "src/**/*.test.ts"] },
+    "trpc": { "ignoreDependencies": ["pino-opentelemetry-transport"] }
   },
   "ignore": ["web/src/genericComponents/**", "mobile-presentation/src/genericComponents/**"]
 }

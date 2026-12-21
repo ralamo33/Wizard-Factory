@@ -10,7 +10,7 @@ import { parseArgs } from "node:util";
 import { ensureRecords, listZones, type Outcome, recordsFromRailway, resolveZone, type Zone } from "./cloudflareDns.ts";
 import { copyApp, type Platform } from "./copyApp.ts";
 
-type Secret = Readonly<{ value: string; origin: "generated" | "pasted" }>;
+type Secret = Readonly<{ value: string; origin: "generated" | "pasted" | "copied" }>;
 
 type Step = Readonly<{ command: string; args: readonly string[]; input?: Secret }>;
 
@@ -183,6 +183,27 @@ const railwayTokenSteps = (repo: string, token: string): readonly Step[] => [
   { command: "gh", args: ["secret", "set", "RAILWAY_TOKEN", "--env", "prod", "--repo", repo], input: { value: token, origin: "pasted" } },
 ];
 
+const grafanaCiSecrets = ["GRAFANA_URL", "GRAFANA_SA_TOKEN", "GRAFANA_SM_URL", "GRAFANA_SM_TOKEN"];
+const env = (key: string): string => process.env[key] ?? "";
+
+const otlpHeaders = (): string =>
+  `Authorization=Basic ${Buffer.from(`${env("GRAFANA_CLOUD_INSTANCE_ID")}:${env("GRAFANA_TOKEN")}`).toString("base64")}`;
+
+const hasGrafana = (): boolean => [...grafanaCiSecrets, "GRAFANA_CLOUD_INSTANCE_ID", "GRAFANA_TOKEN"].every((key) => env(key) !== "");
+
+const grafanaSteps = (repo: string): readonly Step[] => [
+  {
+    command: "railway",
+    args: ["variable", "set", "OTEL_EXPORTER_OTLP_HEADERS", "--stdin", "--service", "api"],
+    input: { value: otlpHeaders(), origin: "copied" },
+  },
+  ...grafanaCiSecrets.map((key) => ({
+    command: "gh",
+    args: ["secret", "set", key, "--env", "prod", "--repo", repo],
+    input: { value: env(key), origin: "copied" as const },
+  })),
+];
+
 const domainStep = ({ host, service, port }: DomainTarget): Step => ({
   command: "railway",
   args: ["domain", host, "--service", service, "--port", port, "--json"],
@@ -239,7 +260,12 @@ const domainTargets = (webHost: string | undefined, apiHost: string): readonly D
 const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetToken }: Deploy): Promise<number> => {
   if (flags["dry-run"]) {
     report(`Dry run: ${targetDir} is ready. These commands would run in it:`);
-    [...steps, ...(shouldSetToken ? railwayTokenSteps(repo, "") : []), ...domains.map(domainStep)].forEach((step) => {
+    [
+      ...steps,
+      ...(shouldSetToken ? railwayTokenSteps(repo, "") : []),
+      ...(hasGrafana() ? grafanaSteps(repo) : []),
+      ...domains.map(domainStep),
+    ].forEach((step) => {
       report(`  ${formatStep(step)}`);
     });
     report(
@@ -266,6 +292,14 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
 
       return 1;
     }
+  }
+
+  if (!hasGrafana()) {
+    report(`Grafana is not configured in ${sourceRepo}/.env; logs stay in Railway and no alerts are set up.`);
+  } else if (!grafanaSteps(repo).every((step) => run(targetDir, step))) {
+    report("Stopped at the failed command above.");
+
+    return 1;
   }
 
   const dns = await addDomains(targetDir, zone, domains);
@@ -409,7 +443,15 @@ const main = async (): Promise<number> => {
     return 1;
   }
 
-  writeFileSync(join(targetDir, ".env"), `CLOUDFLARE_API_TOKEN=${cloudflareToken}\n`, { mode: 0o600 });
+  const copiedEnv = [...grafanaCiSecrets, "GRAFANA_CLOUD_INSTANCE_ID", "GRAFANA_TOKEN", "ALERT_EMAIL"].filter((key) => env(key) !== "");
+
+  writeFileSync(
+    join(targetDir, ".env"),
+    [`CLOUDFLARE_API_TOKEN=${cloudflareToken}`, ...copiedEnv.map((key) => `${key}=${env(key)}`), ""].join("\n"),
+    {
+      mode: 0o600,
+    },
+  );
 
   if (!verifySteps.every((step) => run(targetDir, step))) {
     report(`Checks failed in ${targetDir}.`);

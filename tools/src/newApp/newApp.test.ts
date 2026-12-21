@@ -49,6 +49,7 @@ const cases: readonly Case[] = [
       "Dockerfile.api",
       ".env-docker.example",
       ".railway/railway.ts",
+      ".grafana/grafana.ts",
       "compose.yaml",
       ".github/workflows/ci.yml",
       "README.md",
@@ -73,7 +74,7 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
     assert.match(packageJson, /"name": "acme-notes"/);
     assert.match(compose, /^name: acme-notes$/m);
     assert.match(railway, /github\("acme\/acme-notes",/);
-    assert.match(railway, /project\("acme-notes",/);
+    assert.match(railway, /export const appName = "acme-notes";/);
     assert.match(railway, /const apiHost = "api\.acme\.dev";/);
 
     if (webHost === undefined) {

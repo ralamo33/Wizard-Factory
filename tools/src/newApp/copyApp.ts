@@ -21,10 +21,14 @@ const bundleIdPart = (value: string): string => value.toLowerCase().replace(/[^a
 const commonEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => [
   { file: "package.json", from: '"name": "wizard",', to: `"name": "${name}",` },
   { file: "package.json", from: '\n    "new-app": "pnpm --filter @app/tools new-app",', to: "" },
-  { file: "tools/package.json", from: '\n    "new-app": "node --experimental-strip-types src/newApp/newApp.ts",', to: "" },
+  {
+    file: "tools/package.json",
+    from: '\n    "new-app": "node --experimental-strip-types --env-file-if-exists=../.env src/newApp/newApp.ts",',
+    to: "",
+  },
   { file: "compose.yaml", from: "name: wizard-factory\n", to: `name: ${name}\n` },
   { file: ".railway/railway.ts", from: 'github("ralamo33/Wizard-Factory",', to: `github("${owner}/${name}",` },
-  { file: ".railway/railway.ts", from: 'project("wizard-factory",', to: `project("${name}",` },
+  { file: ".railway/railway.ts", from: 'export const appName = "wizard-factory";', to: `export const appName = "${name}";` },
   { file: ".railway/railway.ts", from: 'const apiHost = "wizardapi.ralamo.app";', to: `const apiHost = "${apiHost}";` },
   { file: "README.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
   { file: "README.md", from: "(tsconfig checks, `new-app`)", to: "(tsconfig checks)           " },
@@ -126,7 +130,19 @@ const withoutWebEdits: readonly Edit[] = [
   { file: "Dockerfile.api", from: "COPY web/package.json web/\n", to: "" },
   { file: ".env-docker.example", from: "WEB_PORT=8080\nWEB_ORIGIN=http://localhost:8080\nVITE_API_URL=http://localhost:3000\n", to: "" },
   { file: ".env-docker.example", from: "E2E_USER_EMAIL=e2e@example.com\nE2E_USER_PASSWORD=replace_me\n", to: "" },
-  { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";\n', to: "" },
+  { file: ".railway/railway.ts", from: 'export const webHost = "wizard.ralamo.app";\n', to: "" },
+  { file: ".grafana/grafana.ts", from: "import { apiHost, appName, webHost } from", to: "import { apiHost, appName } from" },
+  {
+    file: ".grafana/grafana.ts",
+    from: [
+      "const checks: readonly Check[] = [",
+      "  { job: `${appName}-web`, target: `https://${webHost}` },",
+      "  { job: `${appName}-api`, target: `https://${apiHost}/health` },",
+      "];",
+    ].join("\n"),
+    to: "const checks: readonly Check[] = [{ job: `${appName}-api`, target: `https://${apiHost}/health` }];",
+  },
+  { file: ".grafana/grafana.ts", from: "-(web|api)", to: "-api" },
   { file: ".railway/railway.ts", from: "      WEB_ORIGIN: `https://${webHost}`,\n", to: "" },
   {
     file: ".railway/railway.ts",
