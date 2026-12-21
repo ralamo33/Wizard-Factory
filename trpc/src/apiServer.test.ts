@@ -32,6 +32,14 @@ const loggedAfter = async (path: string, headers: Readonly<{ cookie?: string }> 
   return lines.slice(before).map((line): unknown => JSON.parse(line));
 };
 
+test("GET /health returns HTTP 200 with ok data", async () => {
+  const response = await fetch(`${baseUrl()}/health`);
+  const body: unknown = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.partialDeepStrictEqual(body, { result: { data: "ok" } });
+});
+
 test("a public procedure logs one canonical line", async () => {
   const logged = await loggedAfter("/health");
 
