@@ -18,7 +18,15 @@ const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", 
 
 const bundleIdPart = (value: string): string => value.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-const commonEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => [
+const commonEdits = ({ name, owner, apiHost, webHost }: AppInputs): readonly Edit[] => [
+  { file: "sre/project.json", from: '"id": "wizard-factory"', to: `"id": "${name}"` },
+  { file: "sre/project.json", from: '"ralamo33/Wizard-Factory"', to: `"${owner}/${name}"` },
+  { file: "sre/project.json", from: '"https://wizardapi.ralamo.app"', to: `"https://${apiHost}"` },
+  {
+    file: "sre/project.json",
+    from: '  "webUrl": "https://wizard.ralamo.app",\n',
+    to: webHost === undefined ? "" : `  "webUrl": "https://${webHost}",\n`,
+  },
   { file: "package.json", from: '"name": "wizard",', to: `"name": "${name}",` },
   { file: "package.json", from: '\n    "new-app": "pnpm --filter @app/tools new-app",', to: "" },
   {

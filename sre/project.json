@@ -1,0 +1,14 @@
+{
+  "id": "wizard-factory",
+  "repository": "ralamo33/Wizard-Factory",
+  "webUrl": "https://wizard.ralamo.app",
+  "apiUrl": "https://wizardapi.ralamo.app",
+  "availabilityTarget": 0.999,
+  "maxLatencyMs": 1500,
+  "invariants": [
+    "A successful GET /health returns HTTP 200 with result.data equal to ok.",
+    "Anonymous listUsers requests must fail with UNAUTHORIZED.",
+    "Replaying an accepted oath submission ID must never create a duplicate squire."
+  ],
+  "runbook": "For outages, compare /health and Grafana uptime probes with the latest Railway deployment. Correlate API errors by requestId. For slow requests, inspect database connection failures, lock waits and migration logs before proposing a code change. For sign-in incidents, check Better Auth origin and session failures. Verify recovery with fresh probes and falling error rates. Escalate unresolved incidents to the operator."
+}
