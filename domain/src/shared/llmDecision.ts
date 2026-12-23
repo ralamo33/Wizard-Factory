@@ -72,7 +72,7 @@ export const llmDecisionResponseSchema = z
             z
               .object({ type: z.literal("choice"), name: z.string(), choice: z.union([z.string(), z.boolean()]), confidence: probabilitySchema })
               .readonly(),
-            z.object({ type: z.literal("score"), name: z.string(), score: z.number().int(), confidence: probabilitySchema }).readonly(),
+            z.object({ type: z.literal("score"), name: z.string(), score: z.number(), confidence: probabilitySchema }).readonly(),
             z.object({ type: z.literal("refusal"), name: z.string() }).readonly(),
           ],
           { error: "The model sent an answer of an unknown type." },

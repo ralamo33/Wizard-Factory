@@ -61,6 +61,7 @@ test("a decision asks the worker's decide endpoint with the gateway token, and r
   const answers = [
     { type: "choice", name: "department", choice: "billing", confidence: 0.97 },
     { type: "predicate", name: "urgent", probability: 0.2 },
+    { type: "score", name: "risky", score: 1.99, confidence: 0.99 },
     { type: "refusal", name: "risky" },
   ];
   const questions = [
