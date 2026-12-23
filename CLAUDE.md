@@ -42,8 +42,8 @@ Name contexts after business capabilities (`identity`, `billing`, `catalog`), no
 
 ## LLM calls
 
-- Every LLM call goes through `complete` in `service/src/shared/llmGateway.ts`, to the shared Cloudflare AI Gateway (`ralamo-apps`).
-- Code names a route (`light`, `medium`, `heavy`, `decision`), never a model or provider. Which model serves each route, its fallback and the spend cap live in the `wizard-ai-gateway` repo.
+- Every LLM call goes through `service/src/shared/llmGateway.ts`, to the shared Cloudflare AI Gateway (`ralamo-apps`): `complete` for text, `decide` for typed decisions (OpenAI's Decisions API), `generateImage` for images.
+- Code names a route (`light`, `medium`, `heavy`) or image option (`light`, `heavy`), never a model or provider. Which model serves each, the fallbacks and the spend cap live in the `wizard-ai-gateway` repo, whose Worker (`AI_WORKER_URL`) serves `decide` and images.
 - Provider keys live only in Cloudflare. The API holds just `CLOUDFLARE_AI_GATEWAY_TOKEN`, sent as `cf-aig-authorization`; never send an `Authorization` header, which would replace the stored provider key.
 
 ## Deployment

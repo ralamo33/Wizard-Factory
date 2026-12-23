@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const llmCompletionRequestSchema = z
   .object({
-    route: z.enum(["light", "medium", "heavy", "decision"], { error: "Choose the light, medium, heavy or decision model." }),
+    route: z.enum(["light", "medium", "heavy"], { error: "Choose the light, medium or heavy model." }),
     messages: z
       .array(
         z

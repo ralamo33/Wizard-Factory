@@ -43,6 +43,7 @@ export default defineRailway(() => {
       OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf",
       OTEL_EXPORTER_OTLP_HEADERS: preserve(),
       AI_GATEWAY_URL: "https://gateway.ai.cloudflare.com/v1/3b41eba9fdd57e20f757b343d8659be6/ralamo-apps/compat",
+      AI_WORKER_URL: "https://wizard-ai-gateway.wizard-ai-gateway.workers.dev",
       CLOUDFLARE_AI_GATEWAY_TOKEN: preserve(),
     },
   });
