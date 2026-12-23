@@ -67,6 +67,15 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
 
     assert.deepEqual(missing, []);
 
+    const project = read("sre/project.json");
+
+    assert.match(project, /"id": "acme-notes"/);
+    assert.match(project, /"repository": "acme\/acme-notes"/);
+    assert.match(project, /"apiUrl": "https:\/\/api\.acme\.dev"/);
+    assert.equal(project.includes('"webUrl": "https://notes.acme.dev"'), platform !== "mobile");
+    assert.doesNotMatch(project, /wizard-factory|ralamo/i);
+    assert.equal(isPresent(".github/workflows/sre.yml"), true);
+
     const packageJson = read("package.json");
     const compose = read("compose.yaml");
     const railway = read(".railway/railway.ts");

@@ -1,0 +1,51 @@
+name: Wizard SRE
+on:
+  push:
+    branches: [main]
+    paths: [sre/project.json]
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.deployment_status.creator.login == 'railway-app[bot]' &&
+       endsWith(github.event.deployment.environment, ' / production') &&
+       contains(fromJSON('["success","failure","error"]'), github.event.deployment_status.state))
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: sre
+      - name: Sync configuration or report production deployment
+        env:
+          SRE_URL: ${{ vars.SRE_URL }}
+          SRE_EVENT_TOKEN: ${{ secrets.SRE_EVENT_TOKEN }}
+          DEPLOY_ID: ${{ github.event.deployment_status.id }}
+          DEPLOY_SHA: ${{ github.event.deployment.sha }}
+          DEPLOY_STATUS: ${{ github.event.deployment_status.state }}
+        run: |
+          if [[ -z "$SRE_URL" && -z "$SRE_EVENT_TOKEN" ]]; then
+            echo "::notice::Wizard SRE is not configured"
+            exit 0
+          fi
+          : "${SRE_URL:?Missing SRE_URL}" "${SRE_EVENT_TOKEN:?Missing SRE_EVENT_TOKEN}"
+          project=$(jq -er '.id | select(test("^[a-z0-9-]+$"))' sre/project.json)
+          endpoint="$SRE_URL/v1/projects/$project"
+          request=(curl --proto '=https' --fail --silent --show-error --retry 2 --max-time 20
+            -H "Authorization: Bearer $SRE_EVENT_TOKEN" -H "Content-Type: application/json" -o /dev/null)
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            "${request[@]}" -X PUT --data-binary @sre/project.json "$endpoint/config"
+          else
+            if [[ "$DEPLOY_STATUS" == error ]]; then DEPLOY_STATUS=failure; fi
+            jq -nc --arg id "$DEPLOY_ID" --arg sha "$DEPLOY_SHA" --arg status "$DEPLOY_STATUS" \
+              '{id:$id,sha:$sha,status:$status}' > "$RUNNER_TEMP/deploy.json"
+            "${request[@]}" --data-binary "@$RUNNER_TEMP/deploy.json" "$endpoint/deploy"
+          fi

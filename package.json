@@ -12,6 +12,7 @@
     "depcruise:affected": "pnpm depcruise --affected HEAD",
     "check:agents": "pnpm --filter @app/tools check:agents",
     "check:tsconfig": "pnpm --filter @app/tools check:tsconfig",
+    "sre:register": "node --experimental-strip-types --env-file-if-exists=.env tools/src/registerSre.ts",
     "new-app": "pnpm --filter @app/tools new-app",
     "grafana:plan": "node --experimental-strip-types .grafana/grafana.ts --dry-run",
     "grafana:apply": "node --experimental-strip-types --env-file-if-exists=.env .grafana/grafana.ts",
