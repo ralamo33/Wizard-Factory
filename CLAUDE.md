@@ -38,6 +38,12 @@ Every `CLAUDE.md` has a sibling `AGENTS.md` that is a relative symlink to it (`l
 Name contexts after business capabilities (`identity`, `billing`, `catalog`), not technical terms.
 `shared/` (in `domain`, `store` and `service`) is the one place allowed to hold cross-context code. Files inside are named for their role (`listQuery.ts`); everything business-specific stays in its context.
 
+## LLM calls
+
+- Every LLM call goes through `complete` in `service/src/shared/llmGateway.ts`, to the shared Cloudflare AI Gateway (`ralamo-apps`).
+- Code names a route (`light`, `medium`, `heavy`, `decision`), never a model or provider. Which model serves each route, its fallback and the spend cap live in the `wizard-ai-gateway` repo.
+- Provider keys live only in Cloudflare. The API holds just `CLOUDFLARE_AI_GATEWAY_TOKEN`, sent as `cf-aig-authorization`; never send an `Authorization` header, which would replace the stored provider key.
+
 ## Deployment
 
 - Every Railway `service(...)` in `.railway/railway.ts` gets a public URL: a custom domain on the app's parent domain, like `web` and `api`. Add it with `railway domain <host> --service <name> --port <port>`, then create the DNS records Railway returns in Cloudflare with `CLOUDFLARE_API_TOKEN` from `.env`.

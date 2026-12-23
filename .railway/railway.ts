@@ -42,6 +42,8 @@ export default defineRailway(() => {
       OTEL_EXPORTER_OTLP_ENDPOINT: "https://otlp-gateway-prod-us-east-6.grafana.net/otlp",
       OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf",
       OTEL_EXPORTER_OTLP_HEADERS: preserve(),
+      AI_GATEWAY_URL: "https://gateway.ai.cloudflare.com/v1/3b41eba9fdd57e20f757b343d8659be6/ralamo-apps/compat",
+      CLOUDFLARE_AI_GATEWAY_TOKEN: preserve(),
     },
   });
 

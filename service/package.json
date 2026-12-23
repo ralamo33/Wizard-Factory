@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
+  },
   "dependencies": {
     "@app/domain": "workspace:*",
     "@app/store": "workspace:*",
