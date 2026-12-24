@@ -191,18 +191,27 @@ const otlpHeaders = (): string =>
 
 const hasGrafana = (): boolean => [...grafanaCiSecrets, "GRAFANA_CLOUD_INSTANCE_ID", "GRAFANA_TOKEN"].every((key) => env(key) !== "");
 
+const copiedSecretStep =
+  (repo: string) =>
+  (key: string): Step => ({
+    command: "gh",
+    args: ["secret", "set", key, "--env", "prod", "--repo", repo],
+    input: { value: env(key), origin: "copied" },
+  });
+
 const grafanaSteps = (repo: string): readonly Step[] => [
   {
     command: "railway",
     args: ["variable", "set", "OTEL_EXPORTER_OTLP_HEADERS", "--stdin", "--service", "api"],
     input: { value: otlpHeaders(), origin: "copied" },
   },
-  ...grafanaCiSecrets.map((key) => ({
-    command: "gh",
-    args: ["secret", "set", key, "--env", "prod", "--repo", repo],
-    input: { value: env(key), origin: "copied" as const },
-  })),
+  ...grafanaCiSecrets.map(copiedSecretStep(repo)),
 ];
+
+const isMobileApp = (targetDir: string): boolean => existsSync(join(targetDir, ".github/workflows/mobile-build.yml"));
+
+const expoSteps = (targetDir: string, repo: string): readonly Step[] =>
+  isMobileApp(targetDir) && env("EXPO_TOKEN") !== "" ? [copiedSecretStep(repo)("EXPO_TOKEN")] : [];
 
 const domainStep = ({ host, service, port }: DomainTarget): Step => ({
   command: "railway",
@@ -270,6 +279,7 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
       ...steps,
       ...(shouldSetToken ? railwayTokenSteps(repo, "") : []),
       ...(hasGrafana() ? grafanaSteps(repo) : []),
+      ...expoSteps(targetDir, repo),
       ...domains.map(domainStep),
       ...(shouldRegister ? [registration] : []),
     ].forEach((step) => {
@@ -304,6 +314,14 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
   if (!hasGrafana()) {
     report(`Grafana is not configured in ${sourceRepo}/.env; logs stay in Railway and no alerts are set up.`);
   } else if (!grafanaSteps(repo).every((step) => run(targetDir, step))) {
+    report("Stopped at the failed command above.");
+
+    return 1;
+  }
+
+  if (isMobileApp(targetDir) && env("EXPO_TOKEN") === "") {
+    report(`EXPO_TOKEN is not set in ${sourceRepo}/.env; TestFlight builds will fail until ${repo} has that secret.`);
+  } else if (!expoSteps(targetDir, repo).every((step) => run(targetDir, step))) {
     report("Stopped at the failed command above.");
 
     return 1;
