@@ -21,8 +21,20 @@ COPY web/tsconfig.json web/index.html web/vite.config.ts web/
 COPY web/src web/src
 ARG VITE_API_URL
 RUN pnpm --filter @app/web build
+COPY docker/nginx.conf docker/
+RUN node <<'EOF'
+const { readFileSync, writeFileSync } = require("node:fs");
+const { createHash } = require("node:crypto");
+const html = readFileSync("web/dist/index.html", "utf8");
+const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+  .map(([, body]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`)
+  .join(" ");
+const api = process.env.VITE_API_URL ? new URL(process.env.VITE_API_URL).origin : "";
+const conf = readFileSync("docker/nginx.conf", "utf8").replaceAll("__SCRIPT_HASHES__", hashes).replaceAll("__API_ORIGIN__", api);
+writeFileSync("nginx.conf", conf);
+EOF
 
 FROM nginxinc/nginx-unprivileged:1.30.6-alpine
-COPY --link docker/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --link --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --link --from=build /app/web/dist /usr/share/nginx/html
 EXPOSE 8080
