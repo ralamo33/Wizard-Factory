@@ -61,7 +61,8 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
   test(`copyApp creates a renamed ${platform} app that passes the repo checks`, () => {
     const targetDir = join(tempDir, `acme-${platform}`);
     const webHost = platform === "mobile" ? undefined : "notes.acme.dev";
-    const missing = copyApp({ name: "acme-notes", owner: "acme", platform, webHost, apiHost: "api.acme.dev" }, sourceRepo, targetDir);
+    const expoProjectId = platform === "web" ? undefined : "11111111-2222-4333-8444-555555555555";
+    const missing = copyApp({ name: "acme-notes", owner: "acme", platform, webHost, apiHost: "api.acme.dev", expoProjectId }, sourceRepo, targetDir);
     const read = (file: string): string => readFileSync(join(targetDir, file), "utf8");
     const isPresent = (path: string): boolean => existsSync(join(targetDir, path));
 
@@ -119,6 +120,7 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
       assert.match(appJson, /"name": "acme-notes"/);
       assert.match(appJson, /"slug": "acme-notes"/);
       assert.match(appJson, /"bundleIdentifier": "com\.acme\.acme-notes"/);
+      assert.match(appJson, /"projectId": "11111111-2222-4333-8444-555555555555"/);
       [appJson, ...["credentials", "queueOffline", "signUp", "syncAfterSignIn"].map((flow) => read(`mobile-presentation/e2e/${flow}.yaml`))].forEach(
         (text) => {
           assert.doesNotMatch(text, /wizardfactory|Wizard Factory|wizard-factory/);

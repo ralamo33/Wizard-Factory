@@ -4,7 +4,14 @@ import { join } from "node:path";
 
 export type Platform = "web" | "mobile" | "both";
 
-type AppInputs = Readonly<{ name: string; owner: string; platform: Platform; webHost: string | undefined; apiHost: string }>;
+type AppInputs = Readonly<{
+  name: string;
+  owner: string;
+  platform: Platform;
+  webHost: string | undefined;
+  apiHost: string;
+  expoProjectId: string | undefined;
+}>;
 
 type Edit = Readonly<{ file: string; from: string; to: string }>;
 
@@ -50,7 +57,7 @@ const commonEdits = ({ name, owner, apiHost, webHost }: AppInputs): readonly Edi
       "pnpm new-app --resume --name <name>   # finish a run that stopped after the Railway project was created",
       "```",
       "",
-      "It asks for the app name and platform. The parent domain is the Cloudflare token's only zone (it asks when there are several), the hosts are `<name>.<parent>` and `<name>api.<parent>`, and the repo is private under your GitHub login; override any of these with `--domain`, `--web`, `--api`, `--owner` and `--visibility`. It copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets, asks for a Railway project token and stores it as `RAILWAY_TOKEN` in the repo's `prod` GitHub environment, copies `EXPO_TOKEN` from the factory's `.env` there for mobile apps, then adds the custom domains and creates their DNS records in Cloudflare.",
+      "It asks for the app name and platform, and for mobile apps the ID of an Expo project whose slug is the app name (`--expo-project-id`). The parent domain is the Cloudflare token's only zone (it asks when there are several), the hosts are `<name>.<parent>` and `<name>api.<parent>`, and the repo is private under your GitHub login; override any of these with `--domain`, `--web`, `--api`, `--owner` and `--visibility`. It copies the committed tree to `~/Workspace/<name>`, renames it, runs install, lint and typecheck, then creates the GitHub repo and the Railway project with its secrets, asks for a Railway project token and stores it as `RAILWAY_TOKEN` in the repo's `prod` GitHub environment, copies `EXPO_TOKEN` from the factory's `.env` there for mobile apps, then adds the custom domains and creates their DNS records in Cloudflare. Last, for mobile apps, it runs the first TestFlight build with you signed in to Apple, so EAS creates the credentials and the App Store Connect app, then asks for that app's ID (`--asc-app-id`) and pushes it; after that every green `main` goes to TestFlight.",
       "",
       "It requires `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Zone → DNS → Edit on the parent domain's zone; add `export CLOUDFLARE_API_TOKEN=...` to `~/.bashrc`.",
       "",
@@ -65,7 +72,7 @@ const webEdits = ({ webHost }: AppInputs): readonly Edit[] => [
   { file: ".railway/railway.ts", from: 'const webHost = "wizard.ralamo.app";', to: `const webHost = "${webHost ?? ""}";` },
 ];
 
-const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
+const mobileEdits = ({ name, owner, apiHost, expoProjectId }: AppInputs): readonly Edit[] => {
   const bundleId = `com.${bundleIdPart(owner)}.${bundleIdPart(name)}`;
   const easApiUrl: Edit = { file: "mobile-presentation/eas.json", from: '"https://wizardapi.ralamo.app"', to: `"https://${apiHost}"` };
 
@@ -76,6 +83,7 @@ const mobileEdits = ({ name, owner, apiHost }: AppInputs): readonly Edit[] => {
     { file: "mobile-presentation/eas.json", from: '"production": { "ios": { "ascAppId": "6846942468" } }', to: '"production": {}' },
     { file: "mobile-presentation/app.json", from: '"name": "Wizard Factory"', to: `"name": "${name}"` },
     { file: "mobile-presentation/app.json", from: '"slug": "wizard-factory"', to: `"slug": "${name}"` },
+    { file: "mobile-presentation/app.json", from: "f96a8d17-7a4b-4357-9cd3-8d460b07d82f", to: expoProjectId ?? "" },
     { file: "mobile-presentation/app.json", from: '"bundleIdentifier": "com.wizardfactory.mobile"', to: `"bundleIdentifier": "${bundleId}"` },
     ...mobileE2eFiles.map((file) => ({ file, from: "com.wizardfactory.mobile", to: bundleId })),
   ];
