@@ -41,6 +41,8 @@ const { values: flags } = parseArgs({
     api: { type: "string" },
     owner: { type: "string" },
     visibility: { type: "string" },
+    "expo-project-id": { type: "string" },
+    "asc-app-id": { type: "string" },
     "dry-run": { type: "boolean", default: false },
     resume: { type: "boolean", default: false },
   },
@@ -69,6 +71,8 @@ const isSlug = (value: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(value
 const isDomain = (value: string): boolean => /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$/.test(value);
 const isOwner = (value: string): boolean => /^[A-Za-z0-9-]+$/.test(value);
 const isVisibility = (value: string): boolean => value === "private" || value === "public";
+const isUuid = (value: string): boolean => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+const isAscAppId = (value: string): boolean => /^\d+$/.test(value);
 
 const platformChoices: ReadonlyMap<string, Platform> = new Map([
   ["1", "web"],
@@ -213,6 +217,63 @@ const isMobileApp = (targetDir: string): boolean => existsSync(join(targetDir, "
 const expoSteps = (targetDir: string, repo: string): readonly Step[] =>
   isMobileApp(targetDir) && env("EXPO_TOKEN") !== "" ? [copiedSecretStep(repo)("EXPO_TOKEN")] : [];
 
+const easStep = (...args: readonly string[]): Step => ({
+  command: "pnpm",
+  args: ["--config.strict-peer-dependencies=false", "dlx", "eas-cli@latest", ...args],
+});
+
+const isExpoTokenUsable = (): boolean => {
+  if (env("EXPO_TOKEN") === "" || run(sourceRepo, easStep("whoami"))) {
+    return true;
+  }
+
+  report(`Expo did not accept EXPO_TOKEN from ${sourceRepo}/.env. Create one at https://expo.dev/settings/access-tokens and retry.`);
+
+  return false;
+};
+
+const firstBuildStep = easStep("build", "--platform", "ios", "--profile", "production", "--auto-submit", "--no-wait");
+const mobileDir = "mobile-presentation";
+const emptySubmitProfile = '"production": {}';
+
+const needsFirstBuild = (targetDir: string): boolean =>
+  isMobileApp(targetDir) && readFileSync(join(targetDir, mobileDir, "eas.json"), "utf8").includes(emptySubmitProfile);
+
+const runInteractive = (cwd: string, step: Step): boolean => {
+  if (!process.stdin.isTTY) {
+    return run(cwd, step);
+  }
+
+  rl.pause();
+  process.stdin.setRawMode(false);
+  const isOk = run(cwd, step);
+
+  process.stdin.setRawMode(true);
+  rl.resume();
+
+  return isOk;
+};
+
+const setUpTestFlight = async (targetDir: string): Promise<boolean> => {
+  report(
+    "Starting the first TestFlight build. Sign in to Apple and accept the credentials and App Store Connect API key EAS offers; CI reuses them.",
+  );
+
+  if (!runInteractive(join(targetDir, mobileDir), firstBuildStep)) {
+    return false;
+  }
+
+  const ascAppId = await ask(flags["asc-app-id"], "App Store Connect app ID (the ASC App ID printed above)", "", isAscAppId);
+  const easJson = join(targetDir, mobileDir, "eas.json");
+
+  writeFileSync(easJson, readFileSync(easJson, "utf8").replace(emptySubmitProfile, `"production": { "ios": { "ascAppId": "${ascAppId}" } }`));
+
+  return [
+    { command: "git", args: ["commit", "--quiet", "--message", "Submit builds to the App Store Connect app", "--", easJson] },
+    { command: "git", args: ["push", "--quiet", "origin", "HEAD"] },
+  ].every((step) => run(targetDir, step));
+};
+
 const domainStep = ({ host, service, port }: DomainTarget): Step => ({
   command: "railway",
   args: ["domain", host, "--service", service, "--port", port, "--json"],
@@ -281,6 +342,7 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
       ...(hasGrafana() ? grafanaSteps(repo) : []),
       ...expoSteps(targetDir, repo),
       ...domains.map(domainStep),
+      ...(needsFirstBuild(targetDir) ? [firstBuildStep] : []),
       ...(shouldRegister ? [registration] : []),
     ].forEach((step) => {
       report(`  ${formatStep(step)}`);
@@ -344,6 +406,12 @@ const deploy = async ({ name, targetDir, repo, zone, domains, steps, shouldSetTo
   reportStatusHints(targetDir, domains);
   report(`If deploys don't start, give the Railway GitHub app access to ${repo} (Railway dashboard or GitHub app settings).`);
 
+  if (needsFirstBuild(targetDir) && !(await setUpTestFlight(targetDir))) {
+    report(`TestFlight is not set up. Fix the failed command above, then run pnpm new-app --resume --name ${name}`);
+
+    return 1;
+  }
+
   if (!shouldRegister) {
     report("Wizard SRE is unconfigured. See sre/README.md to register later.");
   } else if (!run(targetDir, registration)) {
@@ -384,6 +452,10 @@ const resume = async (name: string, targetDir: string): Promise<number> => {
   if (repo === undefined || apiHost === undefined) {
     report(`Could not read the GitHub repo and API host from ${targetDir}/.railway/railway.ts.`);
 
+    return 1;
+  }
+
+  if (isMobileApp(targetDir) && !isExpoTokenUsable()) {
     return 1;
   }
 
@@ -446,6 +518,20 @@ const main = async (): Promise<number> => {
   }
 
   const platform = platformChoices.get(await ask(flags.platform, "Platform: 1) web 2) mobile 3) both", "", isPlatform)) ?? "both";
+  const isMobile = platform !== "web";
+
+  if (isMobile && !isExpoTokenUsable()) {
+    return 1;
+  }
+
+  const expoProjectId = isMobile
+    ? await ask(
+        flags["expo-project-id"],
+        `Expo project ID (create a project with the slug ${name} in ralamo33s-team on https://expo.dev)`,
+        "",
+        isUuid,
+      )
+    : undefined;
   const parent = await chooseParent();
 
   if (!parent.isOk) {
@@ -466,7 +552,7 @@ const main = async (): Promise<number> => {
   report(`Hosts: ${[webHost, apiHost].filter((host) => host !== undefined).join(", ")}`);
   report(`GitHub repo: ${owner}/${name} (${visibility})`);
 
-  const missing = copyApp({ name, owner, platform, webHost, apiHost }, sourceRepo, targetDir);
+  const missing = copyApp({ name, owner, platform, webHost, apiHost, expoProjectId }, sourceRepo, targetDir);
 
   if (missing.length > 0) {
     report(`The template drifted; ${targetDir} is half-renamed. Expected strings not found:`);
