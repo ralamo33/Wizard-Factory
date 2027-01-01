@@ -1,8 +1,6 @@
 @import "tailwindcss";
 
 .factory {
-  --font-display: system-ui, sans-serif;
-  font-family: var(--font-display);
   & a:hover {
     color: var(--primary);
   }
@@ -28,9 +26,9 @@
 }
 
 @theme {
-  --font-display: "Cinzel", serif;
-  --font-title: "Cinzel Decorative", serif;
-  --font-body: "Cormorant Garamond", serif;
+  --font-display: system-ui, sans-serif;
+  --font-title: system-ui, sans-serif;
+  --font-body: system-ui, sans-serif;
 
   --ease-*: initial;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -45,15 +43,6 @@
 
   --default-transition-duration: var(--transition-duration-fast);
   --default-transition-timing-function: var(--ease-standard);
-
-  /* 12 alternating runs end under 5s, so no pause control is needed (WCAG 2.2.2) */
-  --animate-scroll-hint: scroll-hint var(--transition-duration-slow) var(--ease-standard) 12 alternate;
-
-  @keyframes scroll-hint {
-    to {
-      transform: translateY(25%);
-    }
-  }
 }
 
 :root {
@@ -159,22 +148,4 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-}
-
-.gem {
-  filter: drop-shadow(0 0 6px currentColor) drop-shadow(0 0 14px currentColor);
-}
-
-.stormlight {
-  background: linear-gradient(
-    90deg,
-    var(--color-foreground),
-    var(--color-primary),
-    var(--color-foreground),
-    var(--color-accent),
-    var(--color-foreground)
-  );
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 40px color-mix(in oklab, var(--color-primary) 35%, transparent);
 }

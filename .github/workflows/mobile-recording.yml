@@ -2,7 +2,7 @@ name: Record mobile E2E
 
 on:
   push:
-    branches: [codex/mobile-oath-journey]
+    branches: [codex/mobile-auth-journey]
   workflow_dispatch:
 
 permissions:

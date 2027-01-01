@@ -24,10 +24,10 @@ export const SignUpSection = ({ onSignedUp }: SignUpSectionProps): JSX.Element =
 
   return (
     <section className="relative w-full max-w-md">
-      <SectionHeading eyebrow="Join Urithiru" title="Create an account" />
+      <SectionHeading eyebrow="Wizard Factory" title="Create an account" />
       <CredentialsForm submitLabel="Create account" passwordAutoComplete="new-password" error={error} onSubmit={handleSubmit} />
       <p className="mt-6 text-center text-muted-foreground">
-        Already sworn?{" "}
+        Already have an account?{" "}
         <Link to="/sign-in" className="text-primary underline">
           Sign in instead
         </Link>

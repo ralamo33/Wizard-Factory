@@ -2,7 +2,7 @@
 
 This is a monorepo with strict linting and module boundaries.
 
-The public Wizard Factory explainer is starter content. The Knights Radiant theme, Orders, and Squires workflow are an opt-in auth demo. Use the new app's requirements when replacing them. See [Placeholder starter content](README.md#placeholder-starter-content) for the relevant source paths.
+The public Wizard Factory explainer is starter content. Replace it with the new app's requirements. Account controls are opt-in and independent of the page content. See [Placeholder starter content](README.md#placeholder-starter-content) for the relevant source paths.
 
 ## Where code goes
 
@@ -14,7 +14,7 @@ The public Wizard Factory explainer is starter content. The Knights Radiant them
 - **`web`** consumes `trpc`, a presentation layer
 
 - Everything that creates or changes domain data goes through `service`.
-  Example: `domain/src/identity/user.ts` (`userSchema`, `User`) → `service/src/identity/userAggregate.ts` (`UserAggregate.create`) → `service/src/identity/userApplicationService.ts` (`saveUser`) → `store/src/identity/userRepository.ts` (`users(tx).save`).
+  Example: `domain/src/identity/user.ts` (`userProfileSchema`, `UserProfile`) → `service/src/identity/userApplicationService.ts` (`ensureProfile`) → `store/src/identity/userRepository.ts` (`users(tx).ensure`).
 
 Each package with its own rules has a `CLAUDE.md`: `domain`, `store`, `service`, `trpc`, `web`. The `arch/*` rules live in `exportRules.ts`.
 

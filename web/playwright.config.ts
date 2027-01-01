@@ -33,7 +33,7 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @app/trpc start",
-      url: `${apiOrigin}/listUsers`,
+      url: `${apiOrigin}/health`,
       env: { ...ports, AUTH_ENABLED: "true", WEB_ORIGIN: webOrigin, BETTER_AUTH_URL: apiOrigin },
       reuseExistingServer: !isCi,
     },

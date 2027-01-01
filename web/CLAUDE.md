@@ -2,7 +2,7 @@
 
 A React, TanStack Router and Tailwind app with strict boundary and ESLint rules. The rules below are enforced by `eslint.config.ts` and `.dependency-cruiser.json` unless marked as judgment.
 
-The public Wizard Factory explainer is in `src/routes/-home/factorySection.tsx`. The opt-in auth demo retains its Knights Radiant landing page and theme in `src/routes` and `src/index.css`. The sample Squires screens are in `src/domainViews/identity`.
+The public Wizard Factory explainer is in `src/routes/-home/factorySection.tsx`. Optional account controls and sign-in forms are in `src/domainViews/identity`.
 
 ## Where code goes
 
@@ -53,7 +53,7 @@ A context file exports only `XProvider` and `useX`. One context holds state and 
 
 - Filtering, sorting and paging always belong to the server; the client never sorts or slices domain lists.
 - Lists of domain data use `genericComponents/dataTable.tsx`. Raw `<table>`, `<thead>`, `<tbody>`, `<tr>`, `<th>`, `<td>` and `<caption>` are banned outside `genericComponents`.
-- List state lives in URL search params, validated with the domain list query schema (`validateSearch: listUsersQuerySchema`).
+- List state lives in URL search params, validated with the domain list query schema via `validateSearch`.
 
 ## Forms
 
@@ -84,7 +84,7 @@ TanStack Form, validated with the schema from `@app/domain`; `web` never imports
 
 - Auth is Better Auth email and password. `api/auth.ts` owns the `createAuthClient` from `better-auth/react`; `domainViews/identity/queries.ts` is the only door to it (`useAuthSession`, `useSignIn`, `useSignUp`, `useSignOut`).
 - Sign-in and sign-up are our own forms (`domainViews/identity/credentialsForm.tsx`), validated with `credentialsSchema`. The client never sends a name; the server derives it from the email.
-- Auth state reaches routes through router context (`auth.isSignedIn()`). Protected routes guard in `beforeLoad`.
+- `VITE_AUTH_ENABLED=true` mounts account controls and enables account routes. `AccountSection` ensures a profile on session changes. Guard future protected routes in `beforeLoad`.
 - The UI hides things for UX only. The server (trpc + RLS) is the real gate.
 
 ## E2E locators

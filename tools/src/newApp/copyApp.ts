@@ -19,9 +19,7 @@ const removedPaths = ["tools/src/newApp", ".github/workflows/mobile-recording.ym
 const mobilePaths = ["mobile-presentation", "mobile-device", ".github/workflows/mobile-build.yml"];
 const webPaths = ["web", "Dockerfile.web", "docker"];
 
-const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", "syncAfterSignIn.yaml", "run.sh"].map(
-  (file) => `mobile-presentation/e2e/${file}`,
-);
+const mobileE2eFiles = ["credentials.yaml", "signUp.yaml", "run.sh"].map((file) => `mobile-presentation/e2e/${file}`);
 
 const bundleIdPart = (value: string): string => value.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
@@ -99,7 +97,7 @@ const mobileEdits = ({ name, owner, apiHost, expoProjectId }: AppInputs): readon
 const withoutMobileEdits: readonly Edit[] = [
   {
     file: "README.md",
-    from: "- `mobile-presentation`: Expo screens for iPhone and iPad. Public page: `mobile-presentation/src/Factory.tsx`.\n- `mobile-device`: session storage, API client and offline SQLite queue.\n",
+    from: "- `mobile-presentation`: Expo screens for iPhone and iPad. Public page: `mobile-presentation/src/Factory.tsx`.\n- `mobile-device`: secure session storage and API client.\n",
     to: "",
   },
   {
@@ -109,7 +107,7 @@ const withoutMobileEdits: readonly Edit[] = [
   },
   {
     file: "README.md",
-    from: "- iOS: set `EXPO_PUBLIC_AUTH_ENABLED=true` in `mobile-presentation/.env` to switch to the signed-in starter. See iPhone and iPad below.\n",
+    from: "- iOS: set `EXPO_PUBLIC_AUTH_ENABLED=true` in `mobile-presentation/.env` to show account controls. See iPhone and iPad below.\n",
     to: "",
   },
   { file: "pnpm-workspace.yaml", from: "  - mobile-device\n  - mobile-presentation\n", to: "" },
@@ -133,9 +131,9 @@ const withoutMobileEdits: readonly Edit[] = [
       "",
       "## iPhone and iPad",
       "",
-      "Run the public Expo app without a session or API. For the optional auth demo, merge `mobile-presentation/.env.example` into `mobile-presentation/.env` and enable the client flag. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.",
+      "Run the public Expo app without a session or API. For optional authentication, merge `mobile-presentation/.env.example` into `mobile-presentation/.env` and enable the client flag. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.",
       "",
-      "A submitted oath is saved in SQLite before the app confirms it is queued. Delivery runs on submit, reconnect, foreground, and periodic retry while the app is active. Signing out retains pending oaths for the original account. Each delivery uses that account’s session and the original submission ID.",
+      "The app offers sign-in above the public explanation. Existing sessions are restored only when authentication is enabled.",
       "",
     ].join("\n"),
     to: "",
@@ -152,6 +150,7 @@ const withoutWebEdits: readonly Edit[] = [
     to: 'new Set(["mobile-device", "mobile-presentation"])',
   },
   { file: "knip.json", from: '"web/src/genericComponents/**", ', to: "" },
+  { file: "knip.json", from: '    "web": { "entry": ["src/index.css", "src/genericComponents/dataTable.tsx"] },\n', to: "" },
   { file: "Dockerfile.api", from: "COPY web/package.json web/\n", to: "" },
   { file: ".env-docker.example", from: "WEB_PORT=8080\nWEB_ORIGIN=http://localhost:8080\nVITE_API_URL=http://localhost:3000\n", to: "" },
   { file: ".env-docker.example", from: "VITE_AUTH_ENABLED=false\n", to: "" },
@@ -159,7 +158,7 @@ const withoutWebEdits: readonly Edit[] = [
   { file: ".env.example", from: "VITE_AUTH_ENABLED=false\n", to: "" },
   {
     file: "README.md",
-    from: "- Web: set `VITE_AUTH_ENABLED=true` in the root `.env` (or `.env-docker` for Compose) to switch to the signed-in starter. With the flag off, demo routes redirect home.\n",
+    from: "- Web: set `VITE_AUTH_ENABLED=true` in the root `.env` (or `.env-docker` for Compose) to show account controls. With the flag off, account routes redirect home.\n",
     to: "",
   },
   { file: ".railway/railway.ts", from: 'export const webHost = "wizard.ralamo.app";\n', to: "" },

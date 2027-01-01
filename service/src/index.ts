@@ -1,1 +1,1 @@
-export { findUser, listUsers, saveUser } from "./identity/index.ts";
+export { ensureProfile } from "./identity/index.ts";

@@ -1,6 +1,6 @@
 import type { Credentials } from "@app/domain";
 import type { AppRouter } from "@app/trpc";
-import { createTRPCClient, httpLink, type TRPCClient } from "@trpc/client";
+import { createTRPCClient, httpLink, type TRPCClient, TRPCClientError } from "@trpc/client";
 import * as SecureStore from "expo-secure-store";
 
 declare const process: { env: Partial<Record<"EXPO_PUBLIC_API_URL", string>> };
@@ -8,7 +8,7 @@ declare const process: { env: Partial<Record<"EXPO_PUBLIC_API_URL", string>> };
 const origin = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/u, "") ?? "";
 const sessionKey = "wizard-factory.session";
 
-export type Session = Readonly<{ owner: string; token: string }>;
+export type Session = Readonly<{ owner: string; token: string; email?: string }>;
 
 export async function restoreSession(): Promise<Session | undefined> {
   if (origin === "") {
@@ -25,7 +25,7 @@ export async function restoreSession(): Promise<Session | undefined> {
     typeof data.owner === "string" &&
     "token" in data &&
     typeof data.token === "string"
-    ? { owner: data.owner, token: data.token }
+    ? { owner: data.owner, token: data.token, ...("email" in data && typeof data.email === "string" ? { email: data.email } : {}) }
     : undefined;
 }
 
@@ -62,7 +62,7 @@ export async function authenticate(mode: "sign-in" | "sign-up", credentials: Cre
     return Promise.reject(new Error(message));
   }
 
-  const session = { owner: data.user.id, token };
+  const session = { owner: data.user.id, token, email: credentials.email };
 
   await SecureStore.setItemAsync(sessionKey, JSON.stringify(session), { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY });
 
@@ -79,7 +79,18 @@ export async function forgetSession(session: Session): Promise<void> {
   }).catch(() => undefined);
 }
 
-export function clientFor(session: Session): TRPCClient<AppRouter> {
+export async function ensureProfile(session: Session): Promise<"ready" | "expired" | "unavailable"> {
+  return clientFor(session)
+    .ensureProfile.mutate()
+    .then(() => "ready" as const)
+    .catch((error: unknown) =>
+      error instanceof TRPCClientError && typeof error.data === "object" && error.data !== null && Reflect.get(error.data, "code") === "UNAUTHORIZED"
+        ? ("expired" as const)
+        : ("unavailable" as const),
+    );
+}
+
+function clientFor(session: Session): TRPCClient<AppRouter> {
   return createTRPCClient<AppRouter>({
     links: [
       httpLink({

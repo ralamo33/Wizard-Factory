@@ -121,11 +121,9 @@ cases.forEach(({ platform, removed, kept, stale, staleIn }) => {
       assert.match(appJson, /"slug": "acme-notes"/);
       assert.match(appJson, /"bundleIdentifier": "com\.acme\.acme-notes"/);
       assert.match(appJson, /"projectId": "11111111-2222-4333-8444-555555555555"/);
-      [appJson, ...["credentials", "queueOffline", "signUp", "syncAfterSignIn"].map((flow) => read(`mobile-presentation/e2e/${flow}.yaml`))].forEach(
-        (text) => {
-          assert.doesNotMatch(text, /wizardfactory|Wizard Factory|wizard-factory/);
-        },
-      );
+      [appJson, ...["credentials", "signUp"].map((flow) => read(`mobile-presentation/e2e/${flow}.yaml`))].forEach((text) => {
+        assert.doesNotMatch(text, /wizardfactory|Wizard Factory|wizard-factory/);
+      });
       assert.match(read("mobile-presentation/.env"), /^EXPO_PUBLIC_API_URL=https:\/\/api\.acme\.dev$/m);
 
       const easJson = read("mobile-presentation/eas.json");

@@ -32,7 +32,7 @@ function Architecture(): ReactElement {
   );
 }
 
-export function Factory(): ReactElement {
+export function Factory({ children }: Readonly<{ children: Readonly<ReactElement> | undefined }>): ReactElement {
   const [label, setLabel] = useState("Copy");
 
   function copy(): void {
@@ -48,8 +48,9 @@ export function Factory(): ReactElement {
   return (
     <SafeAreaProvider>
       <Screen className="flex-1 bg-background">
-        <ScrollView contentContainerClassName="w-full max-w-xl self-center gap-5 px-6 py-8">
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="w-full max-w-xl self-center gap-5 px-6 py-8">
           <Text className="border-b border-border pb-5 text-xl font-bold text-foreground">Wizard Factory</Text>
+          {children}
           <Text accessibilityRole="header" className="text-4xl font-semibold tracking-tight text-foreground">
             Start a web or iOS app from one codebase.
           </Text>

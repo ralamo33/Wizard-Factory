@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 
-import type { Viewer } from "@app/domain";
+import type { UserProfile, Viewer } from "@app/domain";
 import { Result } from "@praha/byethrow";
 import { eq, sql } from "drizzle-orm";
 
@@ -12,55 +12,41 @@ import { asSystem } from "../shared/systemTransaction.ts";
 import { users } from "./userRepository.ts";
 import { userTable } from "./userTable.ts";
 
-const viewerNamed = (name: string): Viewer => ({ userId: `user_${name}_${randomUUID()}`, permissions: [] });
-
-const kaladin = viewerNamed("kaladin");
-const shallan = viewerNamed("shallan");
+const viewer = (): Viewer => ({ userId: randomUUID(), permissions: [] });
 
 after(closeDb);
 
-test("row level security lets only a knight's owner change it", async () => {
-  const saved = Result.unwrap(await transactionSealed(kaladin, async (tx) => users(tx).save({ name: "Store Kaladin", age: 20 })));
-  const id = Number(saved.id);
+test("concurrent first visits return the same private profile", async () => {
+  const owner = viewer();
+  const other = viewer();
+  const ensure = async (): Promise<UserProfile> => Result.unwrap(await transactionSealed(owner, async (tx) => users(tx).ensure()));
+  const [first, second] = await Promise.all([ensure(), ensure()]);
 
-  const changedByOther = Result.unwrap(
-    await transactionSealed(shallan, async (tx) =>
-      Result.succeed({
-        updated: await drizzleOf(tx).update(userTable).set({ name: "Store Shallan" }).where(eq(userTable.id, id)).returning(),
-        deleted: await drizzleOf(tx).delete(userTable).where(eq(userTable.id, id)).returning(),
-      }),
-    ),
-  );
+  assert.equal(first.userId, owner.userId);
+  assert.deepEqual(first, second);
+  const visible = Result.unwrap(await transactionSealed(other, async (tx) => Result.succeed(await drizzleOf(tx).select().from(userTable))));
 
-  assert.deepEqual(changedByOther, { updated: [], deleted: [] });
-
-  const insertedForOther = await transactionSealed(shallan, async (tx) => {
-    await drizzleOf(tx).insert(userTable).values({ name: "Store Impostor", age: 30, userId: kaladin.userId });
+  assert.deepEqual(visible, []);
+  const forged = await transactionSealed(other, async (tx) => {
+    await drizzleOf(tx).insert(userTable).values({ userId: randomUUID() });
 
     return Result.succeed();
   });
 
-  assert.equal(insertedForOther.type, "Failure");
+  assert.equal(forged.type, "Failure");
 });
 
-test("the system changes any owner's knight but never the schema", async () => {
-  const saved = Result.unwrap(await transactionSealed(kaladin, async (tx) => users(tx).save({ name: "Store Kaladin", age: 20 })));
-  const id = Number(saved.id);
+test("jobs can access a profile but not change the schema", async () => {
+  const owner = viewer();
 
-  const changedBySystem = Result.unwrap(
+  Result.unwrap(await transactionSealed(owner, async (tx) => users(tx).ensure()));
+  const removed = Result.unwrap(
     await asSystem(async (tx) =>
-      Result.succeed(
-        await drizzleOf(tx)
-          .update(userTable)
-          .set({ name: "Store Dalinar" })
-          .where(eq(userTable.id, id))
-          .returning({ name: userTable.name, userId: userTable.userId, role: sql<string>`current_user` }),
-      ),
+      Result.succeed(await drizzleOf(tx).delete(userTable).where(eq(userTable.userId, owner.userId)).returning({ userId: userTable.userId })),
     ),
   );
 
-  assert.deepEqual(changedBySystem, [{ name: "Store Dalinar", userId: kaladin.userId, role: "jobs_user" }]);
-
+  assert.deepEqual(removed, [{ userId: owner.userId }]);
   const dropped = await asSystem(async (tx) => {
     await drizzleOf(tx).execute(sql`drop table users`);
 

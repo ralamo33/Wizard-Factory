@@ -32,6 +32,6 @@ export const Button = ({ label, accessibilityLabel = label, variant = "primary",
     className={`min-h-12 items-center justify-center rounded-full px-6 py-3 disabled:opacity-50 ${containerClass[variant]}`}
     onPress={onPress}
   >
-    <Text className={`font-display text-sm tracking-widest uppercase ${labelClass[variant]}`}>{label}</Text>
+    <Text className={`text-base font-semibold ${labelClass[variant]}`}>{label}</Text>
   </Pressable>
 );
