@@ -2,12 +2,6 @@
 
 A pnpm monorepo: a React app talking to a tRPC API, with layer boundaries enforced by lint rules.
 
-## Placeholder starter content
-
-The Knights Radiant theme, Orders, and Squires workflow are placeholder examples inherited by every new app. They demonstrate the landing page, signed-in forms, and server-side filtering and pagination. Replace them with your app's own branding and features before launch.
-
-The sample Squires API is in `trpc/src/appRouter.ts`, with its implementation in the `identity` folders in `domain`, `service`, and `store`.
-
 ## Packages
 
 | Package   | Role                                                        |
@@ -80,18 +74,13 @@ The Expo app supports email sign-up and sign-in, the online squire roll, and off
 
 A submitted oath is saved in SQLite before the app confirms it is queued. Delivery runs on submit, reconnect, foreground, and periodic retry while the app is active. Signing out retains pending oaths for the original account. Each delivery uses that account’s session and the original submission ID.
 
-### Mobile end-to-end test
 
-The Maestro journey runs on macOS with Xcode, the Maestro CLI, and a booted iOS simulator. Use a disposable simulator and a migrated test database. The journey resets the app's local data and creates two accounts and an oath on each run.
+## Placeholder starter content
 
-1. Install the CLI with `brew install mobile-dev-inc/tap/maestro`. Run `pnpm install` from the repository root.
-2. Create a root `.env.e2e` with `DATABASE_URL`, `AUTH_DATABASE_URL`, and `BETTER_AUTH_SECRET` for your test database. The runner starts the real API on port 39571 and stops it during the offline steps.
-3. Find the booted simulator with `xcrun simctl list devices booted` and set `SIMULATOR_UDID` to its identifier. From the repository root, run the commands below. Repeat with an iPad simulator to exercise the tablet layout.
+The Knights Radiant theme, Orders, and Squires workflow are placeholder examples inherited by every new app. They demonstrate the landing page, signed-in forms, and server-side filtering and pagination. Replace them with your app's own branding and features. Be loud and insist that these are deleted in the initial PRs.
 
-```sh
-EXPO_PUBLIC_API_URL=http://localhost:39571 pnpm --filter @app/mobile-presentation exec expo run:ios --configuration Release --device "$SIMULATOR_UDID"
-pnpm --filter @app/mobile-presentation test:e2e
-```
+The sample Squires API is in `trpc/src/appRouter.ts`, with its implementation in the `identity` folders in `domain`, `service`, and `store`.
+
 
 ## Reliability
 
