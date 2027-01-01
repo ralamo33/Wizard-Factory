@@ -11,6 +11,7 @@ import { ScrollView, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { withUniwind } from "uniwind";
 
+import { Factory } from "./Factory.tsx";
 import { Button } from "./genericComponents/button.tsx";
 import { SectionHeading } from "./genericComponents/sectionHeading.tsx";
 import { TextField } from "./genericComponents/textField.tsx";
@@ -76,7 +77,13 @@ function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => 
   );
 }
 
+declare const process: { env: Partial<Record<"EXPO_PUBLIC_AUTH_ENABLED", string>> };
+
 export function App(): ReactElement {
+  return process.env.EXPO_PUBLIC_AUTH_ENABLED === "true" ? <AuthDemo /> : <Factory />;
+}
+
+function AuthDemo(): ReactElement {
   const [session, setSession] = useState<Session>();
   const [isReady, setReady] = useState(false);
   const [error, setError] = useState("");

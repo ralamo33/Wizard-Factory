@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import { performance } from "node:perf_hooks";
 
-import { authHandler } from "@app/auth";
 import { createHTTPServer } from "@trpc/server/adapters/standalone";
 import cors from "cors";
 
@@ -30,13 +29,19 @@ const authLine = (log: WriteLog, method: string | undefined, url: string | undef
   };
 };
 
-export const createApiServer = (allowedOrigins: readonly string[], log: WriteLog): Server => {
+export const createApiServer = (allowedOrigins: readonly string[], log: WriteLog, authEnabled = process.env["AUTH_ENABLED"] === "true"): Server => {
   const allowCors = cors({ origin: [...allowedOrigins], credentials: true });
 
   return createHTTPServer({
     router: appRouter,
-    createContext: createContext(log),
+    createContext: createContext(log, authEnabled),
     middleware: (req, res, next) => {
+      if (!authEnabled && isAuthPath(req.url)) {
+        res.writeHead(404).end();
+
+        return;
+      }
+
       allowCors(req, res, () => {
         if (isAuthPath(req.url)) {
           const finish = authLine(log, req.method, req.url);
@@ -44,7 +49,11 @@ export const createApiServer = (allowedOrigins: readonly string[], log: WriteLog
           res.once("finish", () => {
             finish(res.statusCode);
           });
-          void authHandler(req, res);
+          void import("@app/auth")
+            .then(async ({ authHandler }) => authHandler(req, res))
+            .catch(() => {
+              res.writeHead(500).end();
+            });
         } else {
           next();
         }

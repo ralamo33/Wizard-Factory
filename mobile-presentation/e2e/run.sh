@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 flows=mobile-presentation/e2e
+export AUTH_ENABLED=true
 export API_PORT=39571
 export BETTER_AUTH_URL="http://localhost:$API_PORT"
 env_file=${E2E_ENV_FILE:-.env.e2e}

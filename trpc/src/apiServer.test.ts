@@ -14,6 +14,7 @@ const server = createApiServer(
       lines.push(line);
     },
   }),
+  true,
 );
 
 await once(server.listen(0, "127.0.0.1"), "listening");
@@ -31,6 +32,18 @@ const loggedAfter = async (path: string, headers: Readonly<{ cookie?: string }> 
 
   return lines.slice(before).map((line): unknown => JSON.parse(line));
 };
+
+test("public mode hides auth and keeps protected queries closed", async (t) => {
+  const app = createApiServer([], createLogger(), false);
+
+  await once(app.listen(0, "127.0.0.1"), "listening");
+  const url = `http://127.0.0.1:${String(portOf(app.address()))}`;
+
+  t.after(() => app.close());
+  assert.equal((await fetch(`${url}/api/auth/ok`)).status, 404);
+  assert.equal((await fetch(`${url}/health`)).status, 200);
+  assert.equal((await fetch(`${url}/userById?input=%221%22`)).status, 401);
+});
 
 test("a public procedure logs one canonical line", async () => {
   const logged = await loggedAfter("/health");

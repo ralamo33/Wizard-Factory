@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+.factory {
+  --font-display: system-ui, sans-serif;
+  font-family: var(--font-display);
+  & a:hover {
+    color: var(--primary);
+  }
+  & .workflow {
+    display: grid;
+    & dt {
+      font-weight: 600;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+    & dd {
+      color: var(--muted-foreground);
+      padding-bottom: 1rem;
+    }
+    @media (width >= 48rem) {
+      grid-template-columns: 1fr 2fr;
+      & dd {
+        border-top: 1px solid var(--border);
+        padding-top: 1rem;
+      }
+    }
+  }
+}
+
 @theme {
   --font-display: "Cinzel", serif;
   --font-title: "Cinzel Decorative", serif;

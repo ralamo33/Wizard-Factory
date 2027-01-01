@@ -2,7 +2,7 @@
 
 This is a monorepo with strict linting and module boundaries.
 
-The Knights Radiant theme, Orders, and Squires workflow are placeholder starter content. Use the new app's requirements when replacing them. See [Placeholder starter content](README.md#placeholder-starter-content) for the relevant source paths.
+The public Wizard Factory explainer is starter content. The Knights Radiant theme, Orders, and Squires workflow are an opt-in auth demo. Use the new app's requirements when replacing them. See [Placeholder starter content](README.md#placeholder-starter-content) for the relevant source paths.
 
 ## Where code goes
 
@@ -26,7 +26,7 @@ Every `CLAUDE.md` has a sibling `AGENTS.md` that is a relative symlink to it (`l
 
 ## Auth
 
-- Authentication is Better Auth with email and password, in a session cookie set by the API host. `better-auth` (server) is imported only in `auth`; `better-auth/react` and `better-auth/client` only in `web`. Enforced by dependency-cruiser.
+- Authentication is off by default (see README for server and client flags). When enabled, authentication is Better Auth with email and password, in a session cookie set by the API host. `better-auth` (server) is imported only in `auth`; `better-auth/react` and `better-auth/client` only in `web`. Enforced by dependency-cruiser.
 - `trpc/src/apiServer.ts` routes `/api/auth/*` to `authHandler` before tRPC; `trpc/src/context.ts` turns the cookie into `ctx.viewer` with `viewerFromHeaders`.
 - `drizzle-orm` and `postgres` are imported only in `store` and `auth`. Enforced by dependency-cruiser.
 - `auth` owns the `auth` schema (`user`, `session`, `account`, `verification`, no RLS) with its own drizzle-kit config and migrations; `store` owns `public`. Better Auth connects as `auth_user`, which the `auth` migrations grant rights on the `auth` tables only. App tables never reference `auth.user` with a foreign key.

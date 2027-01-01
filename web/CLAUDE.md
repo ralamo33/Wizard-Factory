@@ -2,7 +2,7 @@
 
 A React, TanStack Router and Tailwind app with strict boundary and ESLint rules. The rules below are enforced by `eslint.config.ts` and `.dependency-cruiser.json` unless marked as judgment.
 
-The Knights Radiant landing page and theme are placeholder content in `src/routes` and `src/index.css`. The sample Squires screens are in `src/domainViews/identity`.
+The public Wizard Factory explainer is in `src/routes/-home/factorySection.tsx`. The opt-in auth demo retains its Knights Radiant landing page and theme in `src/routes` and `src/index.css`. The sample Squires screens are in `src/domainViews/identity`.
 
 ## Where code goes
 
