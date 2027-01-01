@@ -2,19 +2,24 @@ appId: com.wizardfactory.mobile
 ---
 - launchApp:
     clearState: true
-# Keychain sessions can survive an app-data reset.
 - runFlow:
     when:
-      visible: "Squire roll"
+      visible: "Sign out"
     commands:
-      - scrollUntilVisible:
-          element: "Sign out"
-          direction: DOWN
       - tapOn: "Sign out"
+- tapOn: "Sign in"
 - tapOn: "Create an account"
 - runFlow:
     file: credentials.yaml
     env:
       ACCOUNT: ${EMAIL}
-      ACTION: Sign up
-- tapOn: "Swear an oath"
+      ACTION: "Sign up"
+- tapOn: "Sign out"
+- tapOn: "Sign in"
+- runFlow:
+    file: credentials.yaml
+    env:
+      ACCOUNT: ${EMAIL}
+      ACTION: "Sign in"
+- assertVisible: "${EMAIL}"
+- tapOn: "Sign out"

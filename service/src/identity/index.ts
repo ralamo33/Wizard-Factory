@@ -1,3 +1,1 @@
-export { findUser } from "./userApplicationService.ts";
-export { listUsers } from "./userApplicationService.ts";
-export { saveUser } from "./userApplicationService.ts";
+export { ensureProfile } from "./userApplicationService.ts";

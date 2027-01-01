@@ -24,6 +24,7 @@ services:
       context: .
       dockerfile: Dockerfile.web
       args:
+        VITE_AUTH_ENABLED: ${VITE_AUTH_ENABLED:-false}
         VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-3000}}
     ports:
       - "${WEB_PORT:-8080}:8080"

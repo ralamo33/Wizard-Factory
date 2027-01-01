@@ -1,12 +1,6 @@
 @import "tailwindcss";
 @import "uniwind";
 
-@theme {
-  --font-display: Cinzel_600SemiBold;
-  --font-title: CinzelDecorative_700Bold;
-  --font-body: CormorantGaramond_500Medium;
-}
-
 @layer theme {
   :root {
     @variant dark {

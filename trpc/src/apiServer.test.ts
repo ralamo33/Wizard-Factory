@@ -14,6 +14,7 @@ const server = createApiServer(
       lines.push(line);
     },
   }),
+  true,
 );
 
 await once(server.listen(0, "127.0.0.1"), "listening");
@@ -27,10 +28,25 @@ const baseUrl = (): string => `http://127.0.0.1:${String(portOf(server.address()
 const loggedAfter = async (path: string, headers: Readonly<{ cookie?: string }> = {}): Promise<readonly unknown[]> => {
   const before = lines.length;
 
-  await fetch(`${baseUrl()}${path}`, { headers }).then(async (res) => res.text());
+  await fetch(
+    `${baseUrl()}${path}`,
+    path === "/ensureProfile" ? { method: "POST", headers: { "Content-Type": "application/json" } } : { headers },
+  ).then(async (res) => res.text());
 
   return lines.slice(before).map((line): unknown => JSON.parse(line));
 };
+
+test("public mode hides auth and keeps protected queries closed", async (t) => {
+  const app = createApiServer([], createLogger(), false);
+
+  await once(app.listen(0, "127.0.0.1"), "listening");
+  const url = `http://127.0.0.1:${String(portOf(app.address()))}`;
+
+  t.after(() => app.close());
+  assert.equal((await fetch(`${url}/api/auth/ok`)).status, 404);
+  assert.equal((await fetch(`${url}/health`)).status, 200);
+  assert.equal((await fetch(`${url}/ensureProfile`, { method: "POST", headers: { "Content-Type": "application/json" } })).status, 401);
+});
 
 test("a public procedure logs one canonical line", async () => {
   const logged = await loggedAfter("/health");
@@ -42,10 +58,10 @@ test("a public procedure logs one canonical line", async () => {
 });
 
 test("a protected procedure without a session logs one warn line with its code", async () => {
-  const logged = await loggedAfter(`/userById?input=${encodeURIComponent(JSON.stringify("someone"))}`);
+  const logged = await loggedAfter("/ensureProfile");
 
   assert.equal(logged.length, 1);
-  assert.partialDeepStrictEqual(logged[0], { level: 40, procedure: "userById", outcome: "error", code: "UNAUTHORIZED" });
+  assert.partialDeepStrictEqual(logged[0], { level: 40, procedure: "ensureProfile", outcome: "error", code: "UNAUTHORIZED" });
   assert.doesNotMatch(JSON.stringify(logged[0]), /stack/);
 });
 

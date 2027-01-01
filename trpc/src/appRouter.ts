@@ -1,20 +1,12 @@
-import { listUsersPageSchema, listUsersQuerySchema, oathSubmissionSchema } from "@app/domain";
-import { findUser, listUsers, saveUser } from "@app/service";
-import { z } from "zod";
+import { userProfileSchema } from "@app/domain";
+import { ensureProfile } from "@app/service";
 
 import { orInternalError } from "./orInternalError.ts";
 import { protectedProcedure, publicProcedure, router } from "./trpc.ts";
 
 export const appRouter = router({
   health: publicProcedure.query(() => "ok"),
-  userById: protectedProcedure.input(z.string()).query(async ({ ctx, input }) => orInternalError(await findUser(ctx.viewer, input))),
-  createUser: protectedProcedure
-    .input(oathSubmissionSchema)
-    .mutation(async ({ ctx, input }) => orInternalError(await saveUser(ctx.viewer, input, input.submissionId))),
-  listUsers: protectedProcedure
-    .input(listUsersQuerySchema)
-    .output(listUsersPageSchema)
-    .query(async ({ ctx, input }) => orInternalError(await listUsers(ctx.viewer, input))),
+  ensureProfile: protectedProcedure.output(userProfileSchema).mutation(async ({ ctx }) => orInternalError(await ensureProfile(ctx.viewer))),
 });
 
 export type AppRouter = typeof appRouter;

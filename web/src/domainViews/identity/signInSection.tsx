@@ -24,10 +24,10 @@ export const SignInSection = ({ onSignedIn }: SignInSectionProps): JSX.Element =
 
   return (
     <section className="relative w-full max-w-md">
-      <SectionHeading eyebrow="Return to Urithiru" title="Sign in" />
+      <SectionHeading eyebrow="Wizard Factory" title="Sign in" />
       <CredentialsForm submitLabel="Sign in" passwordAutoComplete="current-password" error={error} onSubmit={handleSubmit} />
       <p className="mt-6 text-center text-muted-foreground">
-        New to the tower?{" "}
+        New here?{" "}
         <Link to="/sign-up" className="text-primary underline">
           Create an account
         </Link>

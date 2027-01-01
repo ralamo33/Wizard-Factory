@@ -1,0 +1,206 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ed9c17b2-2a76-4e93-8042-bc9745f1079f",
+  "prevIds": ["0a7904d9-95d6-4763-84d0-98e48a659f65"],
+  "footprints": [
+    {
+      "statementType": "drop_policy",
+      "statementTarget": ["table", "public", "users"],
+      "writes": [
+        "s|pol|public.users.users are readable by everyone signed in",
+        "n|pol|public.users.users are readable by everyone signed in",
+        "e|pol|public.users.users are readable by everyone signed in"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_policy",
+      "statementTarget": ["table", "public", "users"],
+      "writes": [
+        "s|pol|public.users.users are updated by their owner",
+        "n|pol|public.users.users are updated by their owner",
+        "e|pol|public.users.users are updated by their owner"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_policy",
+      "statementTarget": ["table", "public", "users"],
+      "writes": [
+        "s|pol|public.users.users are deleted by their owner",
+        "n|pol|public.users.users are deleted by their owner",
+        "e|pol|public.users.users are deleted by their owner"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "users"],
+      "writes": [
+        "s|uq|public.users.users_owner_submission",
+        "n|uq|public.users.users_owner_submission",
+        "e|uq|public.users.users_owner_submission",
+        "n|con|public.users.users_owner_submission",
+        "n|rel|public.users_owner_submission"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public", "e|col|public.users.user_id", "e|col|public.users.submission_id"],
+      "sharedWrites": ["e|uniqueness|public.users.submission_id.user_id"]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": ["index", "public", "users", "users_user_id_idx"],
+      "writes": [
+        "s|idx|public.users_user_id_idx",
+        "n|idx|public.users_user_id_idx",
+        "e|idx|public.users_user_id_idx",
+        "n|rel|public.users_user_id_idx"
+      ],
+      "reads": ["e|tbl|public.users", "n|sch|public", "e|col|public.users.user_id"],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "users", "created_at"],
+      "writes": ["s|col|public.users.created_at", "n|col|public.users.created_at", "e|col|public.users.created_at"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "users", "id"],
+      "writes": ["s|col|public.users.id", "n|col|public.users.id", "e|col|public.users.id"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "users", "name"],
+      "writes": ["s|col|public.users.name", "n|col|public.users.name", "e|col|public.users.name"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "users", "age"],
+      "writes": ["s|col|public.users.age", "n|col|public.users.age", "e|col|public.users.age"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "users", "order"],
+      "writes": ["s|col|public.users.order", "n|col|public.users.order", "e|col|public.users.order"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "users", "sworn_on"],
+      "writes": ["s|col|public.users.sworn_on", "n|col|public.users.sworn_on", "e|col|public.users.sworn_on"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "users", "submission_id"],
+      "writes": ["s|col|public.users.submission_id", "n|col|public.users.submission_id", "e|col|public.users.submission_id"],
+      "reads": ["n|tbl|public.users", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "users"],
+      "writes": ["s|pk|public.users"],
+      "reads": ["n|tbl|public.users", "n|sch|public", "n|col|public.users.user_id"],
+      "sharedWrites": ["e|uniqueness|public.users.id"]
+    },
+    {
+      "statementType": "create_policy",
+      "statementTarget": ["table", "public", "users"],
+      "writes": [
+        "s|pol|public.users.users are readable by their owner",
+        "n|pol|public.users.users are readable by their owner",
+        "e|pol|public.users.users are readable by their owner"
+      ],
+      "reads": ["n|tbl|public.users", "n|sch|public", "n|role|authenticated", "e|rls|public.users"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users are readable by their owner",
+        "as": "PERMISSIVE",
+        "for": "SELECT",
+        "roles": ["authenticated"],
+        "using": "((select auth.jwt())->>'sub') = user_id",
+        "withCheck": null,
+        "entityType": "policies"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"age\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"sworn_on\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"submission_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"users_user_id_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"users\",\"users_owner_submission\"]"
+    },
+    {
+      "op": "drop",
+      "key": "policies\u0000[\"public\",\"users\",\"users are readable by everyone signed in\"]"
+    },
+    {
+      "op": "drop",
+      "key": "policies\u0000[\"public\",\"users\",\"users are updated by their owner\"]"
+    },
+    {
+      "op": "drop",
+      "key": "policies\u0000[\"public\",\"users\",\"users are deleted by their owner\"]"
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"users\",\"users_pkey\"]",
+      "set": {
+        "columns": ["user_id"]
+      }
+    }
+  ]
+}

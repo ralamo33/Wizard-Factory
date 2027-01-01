@@ -12,9 +12,9 @@ type TextFieldProps = Readonly<
 
 export const TextField = ({ label, ...input }: TextFieldProps): ReactElement => (
   <View className="gap-2">
-    <Text className="px-5 font-display text-xs tracking-widest text-muted-foreground uppercase">{label}</Text>
+    <Text className="px-5 text-sm font-medium text-muted-foreground">{label}</Text>
     <TextInput
-      className="min-h-12 rounded-full border border-input bg-card px-5 py-3 font-body text-lg text-card-foreground focus:border-ring"
+      className="min-h-12 rounded-full border border-input bg-card px-5 py-3 text-lg text-card-foreground focus:border-ring"
       selectionColorClassName="accent-primary"
       {...input}
     />

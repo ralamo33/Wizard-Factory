@@ -5,8 +5,8 @@ type SectionHeadingProps = Readonly<{ eyebrow: string; title: string }>;
 
 export const SectionHeading = ({ eyebrow, title }: SectionHeadingProps): ReactElement => (
   <View className="items-center gap-3">
-    <Text className="font-display text-xs tracking-[0.4em] text-primary uppercase">{eyebrow}</Text>
-    <Text accessibilityRole="header" className="text-center font-title text-3xl text-foreground">
+    <Text className="text-sm font-medium text-primary">{eyebrow}</Text>
+    <Text accessibilityRole="header" className="text-center text-3xl font-semibold text-foreground">
       {title}
     </Text>
     <View className="h-px w-32 bg-accent" />

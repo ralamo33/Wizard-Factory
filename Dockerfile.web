@@ -20,6 +20,7 @@ COPY domain/src domain/src
 COPY web/tsconfig.json web/index.html web/vite.config.ts web/
 COPY web/src web/src
 ARG VITE_API_URL
+ARG VITE_AUTH_ENABLED=false
 RUN pnpm --filter @app/web build
 COPY docker/nginx.conf docker/
 RUN node <<'EOF'

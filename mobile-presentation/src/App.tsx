@@ -1,24 +1,18 @@
 import "./global.css";
 
 import { credentialsSchema } from "@app/domain";
-import { authenticate, restoreSession, type Session } from "@app/mobile-device";
-import { Cinzel_600SemiBold } from "@expo-google-fonts/cinzel/600SemiBold";
-import { CinzelDecorative_700Bold } from "@expo-google-fonts/cinzel-decorative/700Bold";
-import { CormorantGaramond_500Medium } from "@expo-google-fonts/cormorant-garamond/500Medium";
-import { useFonts } from "expo-font";
+import { authenticate, clearLegacyQueue, ensureProfile, forgetSession, restoreSession, type Session } from "@app/mobile-device";
 import { type ReactElement, useEffect, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { withUniwind } from "uniwind";
+import { Text, View } from "react-native";
 
+import { Factory } from "./Factory.tsx";
 import { Button } from "./genericComponents/button.tsx";
 import { SectionHeading } from "./genericComponents/sectionHeading.tsx";
 import { TextField } from "./genericComponents/textField.tsx";
-import { Squires } from "./Squires.tsx";
 
-const Screen = withUniwind(SafeAreaView);
+declare const process: { env: Partial<Record<"EXPO_PUBLIC_AUTH_ENABLED", string>> };
 
-function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => void }>): ReactElement {
+function Credentials({ onSession, onCancel }: Readonly<{ onSession: (session: Session) => void; onCancel: () => void }>): ReactElement {
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -36,13 +30,10 @@ function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => 
     }
 
     setBusy(true);
-
     await authenticate(mode, parsed.data)
       .then(onSession)
       .catch((error: unknown) => {
         setMessage(error instanceof Error ? error.message : "Could not connect.");
-      })
-      .finally(() => {
         setBusy(false);
       });
   }
@@ -59,9 +50,11 @@ function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => 
         onChangeText={setEmail}
       />
       <TextField label="Password" accessibilityLabel="Account password" secureTextEntry value={password} onChangeText={setPassword} />
-      <Text accessibilityRole="alert" className="px-5 font-body text-base text-danger">
-        {message}
-      </Text>
+      {message !== "" && (
+        <Text accessibilityRole="alert" className="text-danger">
+          {message}
+        </Text>
+      )}
       <Button label={title} accessibilityLabel={title + " with email"} disabled={isBusy} onPress={() => void submit()} />
       <Button
         variant="ghost"
@@ -72,20 +65,17 @@ function Credentials({ onSession }: Readonly<{ onSession: (session: Session) => 
           setMessage("");
         }}
       />
+      <Button variant="secondary" disabled={isBusy} label="Cancel" onPress={onCancel} />
     </View>
   );
 }
 
-export function App(): ReactElement {
+function Account(): ReactElement {
   const [session, setSession] = useState<Session>();
   const [isReady, setReady] = useState(false);
   const [error, setError] = useState("");
-  const [hasFonts, fontError] = useFonts({
-    Cinzel_600SemiBold,
-    CinzelDecorative_700Bold,
-    CormorantGaramond_500Medium,
-  });
-  const isOpen = isReady && (hasFonts || fontError !== null);
+  const [isOpen, setOpen] = useState(false);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     void restoreSession()
@@ -98,29 +88,89 @@ export function App(): ReactElement {
       });
   }, []);
 
+  useEffect(() => {
+    const request = new AbortController();
+
+    if (session !== undefined) {
+      void ensureProfile(session).then((status) => {
+        if (request.signal.aborted) {
+          return;
+        }
+
+        if (status === "expired") {
+          setSession(undefined);
+          setOpen(true);
+          setError("Sign in again to continue.");
+        } else {
+          setError(status === "unavailable" ? "Profile setup unavailable." : "");
+        }
+      });
+    }
+
+    return (): void => {
+      request.abort();
+    };
+  }, [session, retry]);
+
+  if (!isReady) {
+    return <Text className="text-muted-foreground">Checking account…</Text>;
+  }
+
+  function close(): void {
+    setError("");
+    setOpen(false);
+    setSession(undefined);
+  }
+
   return (
-    <SafeAreaProvider>
-      <Screen className="flex-1 bg-background">
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="w-full max-w-xl self-center gap-8 px-5 py-8">
-          <Text className="text-center font-display text-sm tracking-[0.3em] text-primary uppercase">Wizard Factory</Text>
-          {!isOpen && <Text className="text-center font-body text-lg text-muted-foreground">Opening…</Text>}
-          {isOpen && session !== undefined && (
-            <Squires
-              key={session.owner}
-              session={session}
-              onSignOut={() => {
-                setSession(undefined);
+    <View className="gap-3">
+      {error !== "" && (
+        <Text accessibilityRole="alert" className="text-danger">
+          {error}
+        </Text>
+      )}
+      {session === undefined && !isOpen && (
+        <Button
+          label="Sign in"
+          variant="secondary"
+          onPress={() => {
+            setOpen(true);
+          }}
+        />
+      )}
+      {session === undefined && isOpen && <Credentials onSession={setSession} onCancel={close} />}
+      {session !== undefined && (
+        <>
+          <Text className="text-foreground">{session.email ?? "Signed in"}</Text>
+          {error === "Profile setup unavailable." && (
+            <Button
+              label="Retry profile setup"
+              onPress={() => {
+                setRetry((n) => n + 1);
               }}
             />
           )}
-          {isOpen && session === undefined && (
-            <>
-              {error !== "" && <Text className="text-center font-body text-base text-danger">{error}</Text>}
-              <Credentials onSession={setSession} />
-            </>
-          )}
-        </ScrollView>
-      </Screen>
-    </SafeAreaProvider>
+          <Button
+            label="Sign out"
+            variant="secondary"
+            onPress={() => {
+              void forgetSession(session)
+                .then(close)
+                .catch(() => {
+                  setError("Could not sign out. Try again.");
+                });
+            }}
+          />
+        </>
+      )}
+    </View>
   );
+}
+
+export function App(): ReactElement {
+  useEffect(() => {
+    void clearLegacyQueue();
+  }, []);
+
+  return <Factory>{process.env.EXPO_PUBLIC_AUTH_ENABLED === "true" ? <Account /> : undefined}</Factory>;
 }

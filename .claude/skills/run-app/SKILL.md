@@ -48,7 +48,7 @@ If the user has no database, ask before starting a disposable one with `docker r
 pnpm --filter @app/trpc start
 ```
 
-Run it in the background. It serves tRPC and `/api/auth/*` on `API_PORT` (3000) and does not watch files, so restart it after server changes. Once the port accepts connections it is up; any HTTP response from `curl -i http://localhost:3000/listUsers`, even a 401, confirms that.
+Run it in the background. It serves tRPC on `API_PORT` (3000); `AUTH_ENABLED=true` also enables `/api/auth/*`. Restart after server changes. Check for HTTP 200 from `curl -i http://localhost:3000/health`.
 
 ## Web
 
@@ -56,7 +56,7 @@ Run it in the background. It serves tRPC and `/api/auth/*` on `API_PORT` (3000) 
 pnpm --filter @app/web start
 ```
 
-Vite with hot reload on `WEB_PORT` (8080). It proxies `/trpc` and `/api/auth` to the API, so start the API first. The port is strict: if 8080 is taken, set `WEB_PORT` to another port and add that origin to `WEB_ORIGIN`, rather than stopping the process that holds it. Open http://localhost:8080 and sign in as the seeded e2e user, or sign up.
+Vite with hot reload on `WEB_PORT` (8080). It proxies `/trpc` and `/api/auth` to the API, so start the API first. The port is strict: if 8080 is taken, set `WEB_PORT` to another port and add that origin to `WEB_ORIGIN`, rather than stopping the process that holds it. Open http://localhost:8080. For account controls, enable server authentication and start Vite with `VITE_AUTH_ENABLED=true`.
 
 For a production build, run `pnpm --filter @app/web build` then `pnpm --filter @app/web preview`.
 

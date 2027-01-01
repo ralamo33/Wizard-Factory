@@ -19,13 +19,18 @@ const removedPaths = ["tools/src/newApp", ".github/workflows/mobile-recording.ym
 const mobilePaths = ["mobile-presentation", "mobile-device", ".github/workflows/mobile-build.yml"];
 const webPaths = ["web", "Dockerfile.web", "docker"];
 
-const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", "syncAfterSignIn.yaml", "run.sh"].map(
-  (file) => `mobile-presentation/e2e/${file}`,
-);
+const mobileE2eFiles = ["credentials.yaml", "signUp.yaml", "run.sh"].map((file) => `mobile-presentation/e2e/${file}`);
 
 const bundleIdPart = (value: string): string => value.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-const commonEdits = ({ name, owner, apiHost, webHost }: AppInputs): readonly Edit[] => [
+const platformLabel = { both: "web and iOS", mobile: "iOS", web: "web" } as const;
+
+const commonEdits = ({ name, owner, apiHost, webHost, platform }: AppInputs): readonly Edit[] => [
+  {
+    file: "README.md",
+    from: "Wizard Factory generates TypeScript apps for web, iOS or both. Choose the clients you need and share one tRPC API, PostgreSQL database and deployment workflow.",
+    to: `${name} is a TypeScript project for ${platformLabel[platform]} with a tRPC API and PostgreSQL.`,
+  },
   { file: "sre/project.json", from: '"id": "wizard-factory"', to: `"id": "${name}"` },
   { file: "sre/project.json", from: '"ralamo33/Wizard-Factory"', to: `"${owner}/${name}"` },
   { file: "sre/project.json", from: '"https://wizardapi.ralamo.app"', to: `"https://${apiHost}"` },
@@ -46,7 +51,7 @@ const commonEdits = ({ name, owner, apiHost, webHost }: AppInputs): readonly Edi
   { file: ".railway/railway.ts", from: 'export const appName = "wizard-factory";', to: `export const appName = "${name}";` },
   { file: ".railway/railway.ts", from: 'const apiHost = "wizardapi.ralamo.app";', to: `const apiHost = "${apiHost}";` },
   { file: "README.md", from: "# Wizard-Factory\n", to: `# ${name}\n` },
-  { file: "README.md", from: "(tsconfig checks, `new-app`)", to: "(tsconfig checks)           " },
+  { file: "README.md", from: "(tsconfig checks, `new-app`)", to: "(tsconfig checks)" },
   {
     file: "README.md",
     from: [
@@ -90,6 +95,21 @@ const mobileEdits = ({ name, owner, apiHost, expoProjectId }: AppInputs): readon
 };
 
 const withoutMobileEdits: readonly Edit[] = [
+  {
+    file: "README.md",
+    from: "- `mobile-presentation`: Expo screens for iPhone and iPad. Public page: `mobile-presentation/src/Factory.tsx`.\n- `mobile-device`: secure session storage and API client.\n",
+    to: "",
+  },
+  {
+    file: "README.md",
+    from: "  mobile-presentation --> mobile-device\n  mobile-device -. router types .-> trpc\n  mobile-presentation --> domain\n  mobile-device --> domain\n",
+    to: "",
+  },
+  {
+    file: "README.md",
+    from: "- iOS: set `EXPO_PUBLIC_AUTH_ENABLED=true` in `mobile-presentation/.env` to show account controls. See iPhone and iPad below.\n",
+    to: "",
+  },
   { file: "pnpm-workspace.yaml", from: "  - mobile-device\n  - mobile-presentation\n", to: "" },
   { file: "knip.json", from: ', "mobile-presentation/src/genericComponents/**"', to: "" },
   { file: "package.json", from: " mobile-device/src mobile-presentation/src", to: "" },
@@ -111,22 +131,9 @@ const withoutMobileEdits: readonly Edit[] = [
       "",
       "## iPhone and iPad",
       "",
-      "The Expo app supports email sign-up and sign-in, the online squire roll, and offline oath submission. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.",
+      "Run the public Expo app without a session or API. For optional authentication, merge `mobile-presentation/.env.example` into `mobile-presentation/.env` and enable the client flag. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.",
       "",
-      "A submitted oath is saved in SQLite before the app confirms it is queued. Delivery runs on submit, reconnect, foreground, and periodic retry while the app is active. Signing out retains pending oaths for the original account. Each delivery uses that account’s session and the original submission ID.",
-      "",
-      "### Mobile end-to-end test",
-      "",
-      "The Maestro journey runs on macOS with Xcode, the Maestro CLI, and a booted iOS simulator. Use a disposable simulator and a migrated test database. The journey resets the app's local data and creates two accounts and an oath on each run.",
-      "",
-      "1. Install the CLI with `brew install mobile-dev-inc/tap/maestro`. Run `pnpm install` from the repository root.",
-      "2. Create a root `.env.e2e` with `DATABASE_URL`, `AUTH_DATABASE_URL`, and `BETTER_AUTH_SECRET` for your test database. The runner starts the real API on port 39571 and stops it during the offline steps.",
-      "3. Find the booted simulator with `xcrun simctl list devices booted` and set `SIMULATOR_UDID` to its identifier. From the repository root, run the commands below. Repeat with an iPad simulator to exercise the tablet layout.",
-      "",
-      "```sh",
-      'EXPO_PUBLIC_API_URL=http://localhost:39571 pnpm --filter @app/mobile-presentation exec expo run:ios --configuration Release --device "$SIMULATOR_UDID"',
-      "pnpm --filter @app/mobile-presentation test:e2e",
-      "```",
+      "The app offers sign-in above the public explanation. Existing sessions are restored only when authentication is enabled.",
       "",
     ].join("\n"),
     to: "",
@@ -143,9 +150,17 @@ const withoutWebEdits: readonly Edit[] = [
     to: 'new Set(["mobile-device", "mobile-presentation"])',
   },
   { file: "knip.json", from: '"web/src/genericComponents/**", ', to: "" },
+  { file: "knip.json", from: '    "web": { "entry": ["src/index.css", "src/genericComponents/dataTable.tsx"] },\n', to: "" },
   { file: "Dockerfile.api", from: "COPY web/package.json web/\n", to: "" },
   { file: ".env-docker.example", from: "WEB_PORT=8080\nWEB_ORIGIN=http://localhost:8080\nVITE_API_URL=http://localhost:3000\n", to: "" },
-  { file: ".env-docker.example", from: "E2E_USER_EMAIL=e2e@example.com\nE2E_USER_PASSWORD=replace_me\n", to: "" },
+  { file: ".env-docker.example", from: "VITE_AUTH_ENABLED=false\n", to: "" },
+  { file: ".env.example", from: "WEB_PORT=8080\nWEB_ORIGIN=http://localhost:8080\n", to: "" },
+  { file: ".env.example", from: "VITE_AUTH_ENABLED=false\n", to: "" },
+  {
+    file: "README.md",
+    from: "- Web: set `VITE_AUTH_ENABLED=true` in the root `.env` (or `.env-docker` for Compose) to show account controls. With the flag off, account routes redirect home.\n",
+    to: "",
+  },
   { file: ".railway/railway.ts", from: 'export const webHost = "wizard.ralamo.app";\n', to: "" },
   { file: ".grafana/grafana.ts", from: "import { apiHost, appName, webHost } from", to: "import { apiHost, appName } from" },
   {
@@ -192,6 +207,7 @@ const withoutWebEdits: readonly Edit[] = [
       "      context: .",
       "      dockerfile: Dockerfile.web",
       "      args:",
+      "        VITE_AUTH_ENABLED: ${VITE_AUTH_ENABLED:-false}",
       "        VITE_API_URL: ${VITE_API_URL:-http://localhost:${API_PORT:-3000}}",
       "    ports:",
       '      - "${WEB_PORT:-8080}:8080"',
@@ -261,7 +277,7 @@ const withoutWebEdits: readonly Edit[] = [
     to: "",
   },
   { file: ".github/workflows/ci.yml", from: "needs: [check, gitleaks, e2e, migrations]", to: "needs: [check, gitleaks, migrations]" },
-  { file: "README.md", from: "| `web`     | Vite + React 19 + TanStack Router/Query + Tailwind frontend |\n", to: "" },
+  { file: "README.md", from: "- `web`: React, Vite, TanStack Router and Query. Public page: `web/src/routes/-home/factorySection.tsx`.\n", to: "" },
   {
     file: "README.md",
     from: "  web --> trpc --> service --> store\n  trpc --> auth\n  web --> domain\n",

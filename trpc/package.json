@@ -14,8 +14,7 @@
     "@trpc/server": "catalog:",
     "cors": "2.8.5",
     "pino": "10.4.0",
-    "pino-opentelemetry-transport": "5.0.0",
-    "zod": "catalog:"
+    "pino-opentelemetry-transport": "5.0.0"
   },
   "devDependencies": {
     "@types/cors": "2.8.19"

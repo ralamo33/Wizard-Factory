@@ -1,25 +1,29 @@
 # Wizard-Factory
 
-A pnpm monorepo: a React app talking to a tRPC API, with layer boundaries enforced by lint rules.
+Wizard Factory generates TypeScript apps for web, iOS or both. Choose the clients you need and share one tRPC API, PostgreSQL database and deployment workflow. The starter opens to a public explanation of the project without requesting a session.
 
 ## Packages
 
-| Package   | Role                                                        |
-| --------- | ----------------------------------------------------------- |
-| `domain`  | Zod schemas and their inferred types                        |
-| `service` | Functions that validate and act on domain data              |
-| `store`   | In-memory state behind functions                            |
-| `auth`    | Better Auth server, its `auth` schema tables and migrations |
-| `trpc`    | API router (`appRouter`) and standalone HTTP server         |
-| `web`     | Vite + React 19 + TanStack Router/Query + Tailwind frontend |
-| `tools`   | Repo maintenance scripts (tsconfig checks, `new-app`)       |
+- `domain`: Zod schemas and inferred types.
+- `service`: business rules, validation and transaction orchestration.
+- `store`: PostgreSQL repositories, Drizzle migrations, transactions and row-level security.
+- `auth`: Better Auth server and separate `auth` schema and migrations.
+- `trpc`: router and standalone HTTP server.
+- `web`: React, Vite, TanStack Router and Query. Public page: `web/src/routes/-home/factorySection.tsx`.
+- `mobile-presentation`: Expo screens for iPhone and iPad. Public page: `mobile-presentation/src/Factory.tsx`.
+- `mobile-device`: secure session storage and API client.
+- `tools`: maintenance scripts (tsconfig checks, `new-app`).
 
 ```mermaid
 graph LR
   web --> trpc --> service --> store
   trpc --> auth
   web --> domain
-  auth --> domain
+  mobile-presentation --> mobile-device
+  mobile-device -. router types .-> trpc
+  mobile-presentation --> domain
+  mobile-device --> domain
+  trpc --> domain
   service --> domain
   store --> domain
 ```
@@ -28,7 +32,7 @@ Dependencies flow one way: `web → trpc → service → store`, and any package
 
 ## Getting started
 
-Requires Node 22 and pnpm 10.
+Use a current Node 22 LTS release and pnpm 10. Run commands from the repository root. Install dependencies once, then run each server in its own terminal. The public screens do not need a running database.
 
 ```sh
 pnpm install
@@ -36,15 +40,40 @@ pnpm --filter @app/trpc start   # API on :3000 (API_PORT)
 pnpm --filter @app/web start    # Web on :8080 (WEB_PORT), proxies /trpc to the API unless VITE_API_URL is set
 ```
 
+## Database and optional authentication
+
+For database-backed features or tests, provision a dedicated PostgreSQL database with an administrator able to create roles and schemas. Use a disposable database for tests. Copy `.env.example` to `.env` **only if absent**; if the generator already created `.env`, merge the missing keys without overwriting existing credentials.
+
+Replace `replace_me` in `ADMIN_DATABASE_URL` and the three role URLs. Set `DATABASE_PASSWORD`, `AUTH_DATABASE_PASSWORD` and `JOBS_DATABASE_PASSWORD` to distinct values matching the passwords for `app_user`, `auth_user` and `jobs_user` in those URLs. Use the same database throughout. Generate a separate `BETTER_AUTH_SECRET` with `openssl rand -hex 32`. Optional AI settings are not needed for the starter.
+
+Run these on the host. All five scripts read the root `.env`, **not** `.env-docker`:
+
+```sh
+pnpm --filter @app/store db:bootstrap
+pnpm --filter @app/store db:migrate
+pnpm --filter @app/store db:setup
+pnpm --filter @app/auth db:migrate
+pnpm --filter @app/auth db:setup
+```
+
+**Upgrade note:** the `private_profiles` migration permanently removes the old demonstration records from `public.users`. Export them before migration if needed. It does not delete Better Auth accounts or sessions.
+
+After sign-in or session restoration, the protected `ensureProfile` mutation creates or returns a private `public.users` profile (`user_id`, `created_at`). Identity comes from the verified session, never client input. Better Auth manages credentials, email and sessions in the separate `auth` schema.
+
+Only literal `true` enables authentication. Set `AUTH_ENABLED=true` on the server and enable the relevant client flag below. Restart the API and restart or rebuild each client. Without the server flag, `/api/auth/*` returns 404, session lookup is skipped and protected procedures remain inaccessible. Client flags are public build settings, never secrets.
+
+- Web: set `VITE_AUTH_ENABLED=true` in the root `.env` (or `.env-docker` for Compose) to show account controls. With the flag off, account routes redirect home.
+- iOS: set `EXPO_PUBLIC_AUTH_ENABLED=true` in `mobile-presentation/.env` to show account controls. See iPhone and iPad below.
+
 ## Run with Docker
 
-Copy `.env-docker.example` to `.env-docker` and fill in the values, then:
+Compose does not provision PostgreSQL. For authentication, complete the host setup above first. Copy `.env-docker.example` to `.env-docker` if absent. Use matching runtime role URLs with a database host reachable from the container (not container localhost), the same auth secret and the desired flags. Do not copy the administrator URL or standalone role passwords to the container. Rebuild after changing client settings:
 
 ```sh
 docker compose --env-file .env-docker up --build
 ```
 
-Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations; apply them against Postgres separately (`db:bootstrap`, then `db:migrate`, then `db:setup` in `store`, then `db:migrate` and `db:setup` in `auth`). Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables. Scheduled jobs connect as `jobs_user` (`JOBS_DATABASE_URL`, password `JOBS_DATABASE_PASSWORD`), which bypasses row level security on the tables granted to it but cannot change the schema.
+Open http://localhost:8080. The browser calls the API directly at `VITE_API_URL` (default http://localhost:3000); `WEB_ORIGIN` (comma-separated) must list the origin in the browser, for CORS and Better Auth's trusted origins. `BETTER_AUTH_URL` is the API's public origin and `BETTER_AUTH_SECRET` signs session cookies. The containers don't run migrations. Better Auth connects as `auth_user` (`AUTH_DATABASE_URL`), which can reach only the `auth` schema tables. Scheduled jobs connect as `jobs_user` (`JOBS_DATABASE_URL`), which bypasses row level security on the tables granted to it but cannot change the schema.
 
 For e2e, `pnpm --filter @app/auth db:seed` creates the test user from `E2E_USER_EMAIL` and `E2E_USER_PASSWORD`; it is safe to re-run.
 
@@ -62,25 +91,21 @@ It requires `CLOUDFLARE_API_TOKEN`, a Cloudflare API token with Zone → DNS →
 ## Checks
 
 ```sh
-pnpm check      # everything CI runs: tsconfig, types, format, lint, sherif, knip, depcruise, tests
+pnpm check      # local code quality, architecture, type and test checks
 pnpm test:e2e   # Playwright end-to-end tests
 ```
 
-There are no git hooks: CI runs these checks and gitleaks on every push to a pull request.
+CI separately runs Gitleaks, checks migration drift and previews infrastructure changes on applicable pull requests. End-to-end tests are separate from `pnpm check` and explicitly enable authentication. Use a migrated test database and replace the test email and password placeholders before seeding.
 
 ## iPhone and iPad
 
-The Expo app supports email sign-up and sign-in, the online squire roll, and offline oath submission. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.
+Run the public Expo app without a session or API. For optional authentication, merge `mobile-presentation/.env.example` into `mobile-presentation/.env` and enable the client flag. Set `EXPO_PUBLIC_API_URL` in `mobile-presentation/.env` to the device-reachable origin of the API (for example, `https://api.example.com`). Use the same origin for the server’s `BETTER_AUTH_URL`. Apply the store migrations before starting the updated API. Run `pnpm --filter @app/mobile-presentation start` to launch Metro.
 
-A submitted oath is saved in SQLite before the app confirms it is queued. Delivery runs on submit, reconnect, foreground, and periodic retry while the app is active. Signing out retains pending oaths for the original account. Each delivery uses that account’s session and the original submission ID.
-
+The app offers sign-in above the public explanation. Existing sessions are restored only when authentication is enabled.
 
 ## Placeholder starter content
 
-The Knights Radiant theme, Orders, and Squires workflow are placeholder examples inherited by every new app. They demonstrate the landing page, signed-in forms, and server-side filtering and pagination. Replace them with your app's own branding and features. Be loud and insist that these are deleted in the initial PRs.
-
-The sample Squires API is in `trpc/src/appRouter.ts`, with its implementation in the `identity` folders in `domain`, `service`, and `store`.
-
+**Replace the Wizard Factory explanation with your product in the first PRs.** The public screen paths are listed under Packages. Authentication is independent of the page content.
 
 ## Reliability
 

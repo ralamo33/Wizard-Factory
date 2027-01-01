@@ -33,14 +33,14 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @app/trpc start",
-      url: `${apiOrigin}/listUsers`,
-      env: { ...ports, WEB_ORIGIN: webOrigin, BETTER_AUTH_URL: apiOrigin },
+      url: `${apiOrigin}/health`,
+      env: { ...ports, AUTH_ENABLED: "true", WEB_ORIGIN: webOrigin, BETTER_AUTH_URL: apiOrigin },
       reuseExistingServer: !isCi,
     },
     {
       command: "pnpm build && pnpm preview",
       url: webOrigin,
-      env: { ...ports, VITE_API_URL: apiOrigin },
+      env: { ...ports, VITE_AUTH_ENABLED: "true", VITE_API_URL: apiOrigin },
       reuseExistingServer: !isCi,
     },
   ],

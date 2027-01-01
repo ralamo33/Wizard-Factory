@@ -6,7 +6,7 @@ The business logic, Domain-Driven-Design style. Everything that creates or chang
 
 A context is flat, so a file's suffix is its role:
 
-- `<entity>Aggregate.ts` (e.g. `identity/userAggregate.ts`): exactly one class, `<Entity>Aggregate`, holding the entity's invariants, plus any types it needs to export (e.g. its error type, `InvalidUser`); no other values. Enforced by `arch/aggregate-shape`.
+- `<entity>Aggregate.ts`: exactly one class, `<Entity>Aggregate`, holding the entity's invariants, plus any types it needs to export (e.g. its error type, `InvalidUser`); no other values. Enforced by `arch/aggregate-shape`.
 - `<entity>ApplicationService.ts` (e.g. `identity/userApplicationService.ts`): the use cases. Load through the store, decide through the aggregate, persist the aggregate's `state`.
 - `index.ts`: the public API; re-exports each use case by name, one per statement.
 
