@@ -25,7 +25,14 @@ const mobileE2eFiles = ["credentials.yaml", "queueOffline.yaml", "signUp.yaml", 
 
 const bundleIdPart = (value: string): string => value.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-const commonEdits = ({ name, owner, apiHost, webHost }: AppInputs): readonly Edit[] => [
+const platformLabel = { both: "web and iOS", mobile: "iOS", web: "web" } as const;
+
+const commonEdits = ({ name, owner, apiHost, webHost, platform }: AppInputs): readonly Edit[] => [
+  {
+    file: "README.md",
+    from: "Wizard Factory generates TypeScript apps for web, iOS or both. Choose the clients you need and share one tRPC API, PostgreSQL database and deployment workflow.",
+    to: `${name} is a TypeScript project for ${platformLabel[platform]} with a tRPC API and PostgreSQL.`,
+  },
   { file: "sre/project.json", from: '"id": "wizard-factory"', to: `"id": "${name}"` },
   { file: "sre/project.json", from: '"ralamo33/Wizard-Factory"', to: `"${owner}/${name}"` },
   { file: "sre/project.json", from: '"https://wizardapi.ralamo.app"', to: `"https://${apiHost}"` },
